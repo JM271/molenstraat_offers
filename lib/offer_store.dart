@@ -61,6 +61,11 @@ class OfferStore extends ChangeNotifier {
   CollectionReference<Map<String, dynamic>> get _productsRef =>
       workshop.collection('products');
 
+  /// The products' pictures, one document per file name of an imageAsset.
+  /// Saved by tool/product_images in the Inventory repo; only read here.
+  CollectionReference<Map<String, dynamic>> get productImages =>
+      workshop.collection('productImages');
+
   final List<Offer> _offers = [];
   List<RepairPreset> _presets = defaultPresets();
   ShopSettings _settings = const ShopSettings();

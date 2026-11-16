@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'brand.dart';
 import 'firebase_config.dart';
 import 'offer_store.dart';
+import 'product_images.dart';
 
 /// User-facing German message for Firebase and other errors.
 String cloudError(Object error) {
@@ -125,6 +126,7 @@ class _MembershipGateState extends State<_MembershipGate> {
   /// failure only means this runs again on the next start.
   OfferStore _openStore() {
     final store = OfferStore(_db, widget.user.uid);
+    ProductImages.use(store.productImages);
     store.loaded.then((_) => store.migratePresets()).catchError((Object e) {
       debugPrint('Preisliste nicht aktualisiert: $e');
     });
@@ -133,6 +135,7 @@ class _MembershipGateState extends State<_MembershipGate> {
 
   @override
   void dispose() {
+    if (_store != null) ProductImages.use(null);
     _store?.dispose();
     super.dispose();
   }
@@ -158,6 +161,7 @@ class _MembershipGateState extends State<_MembershipGate> {
           }
           final role = snapshot.data!.data()?['role'];
           if (role != 'admin' && role != 'editor') {
+            if (_store != null) ProductImages.use(null);
             _store?.dispose();
             _store = null;
             return _PendingPage(user: widget.user);

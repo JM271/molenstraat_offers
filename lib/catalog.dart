@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
 import 'format.dart';
 import 'models.dart';
 import 'offer_store.dart';
+import 'product_images.dart';
 
 /// Short stock text such as "Lager 3" or "Lager 2 + 1 Auto".
 String stockLabel(StockLevel stock) => stock.car > 0
@@ -254,15 +256,38 @@ class ProductImage extends StatelessWidget {
       size: size == null ? 48 : null,
       color: scheme.onSurfaceVariant,
     );
-    // The catalog pictures are only 182 × 117 px; they are decoded at full
-    // size and scaled by the layout.
+    // The picture bundled with the app: shown without Firebase and for a
+    // picture the database does not have. Pictures are small (at most
+    // 480 px); they are decoded at full size and scaled by the layout.
+    final bundled = Image.asset(
+      product.imageAsset,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      errorBuilder: (_, _, _) => placeholder,
+    );
     final picture = product.imageAsset.isEmpty
         ? placeholder
-        : Image.asset(
-            product.imageAsset,
-            fit: BoxFit.contain,
-            filterQuality: FilterQuality.medium,
-            errorBuilder: (_, _, _) => placeholder,
+        : !ProductImages.enabled
+        ? bundled
+        : FutureBuilder<Uint8List?>(
+            // Keyed by the picture, so a tile reused for another product
+            // does not show the previous one while loading.
+            key: ValueKey(ProductImages.nameOf(product.imageAsset)),
+            future: ProductImages.load(product.imageAsset),
+            builder: (context, loaded) {
+              if (loaded.connectionState != ConnectionState.done) {
+                return const SizedBox.shrink();
+              }
+              final bytes = loaded.data;
+              if (bytes == null) return bundled;
+              return Image.memory(
+                bytes,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => bundled,
+              );
+            },
           );
     if (size == null) {
       return ColoredBox(
