@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'dialogs.dart';
 import 'firebase_gate.dart';
@@ -9,32 +10,55 @@ class PriceListPage extends StatelessWidget {
 
   final OfferStore store;
 
+  /// Edits an entry, or adds new ones while the user picks
+  /// "Speichern & neu".
   Future<void> _edit(BuildContext context, [int? index]) async {
     final preset = index == null ? null : store.presets[index];
-    final result = await showPresetDialog(
-      context,
-      preset: preset,
-      currency: store.settings.currency,
-    );
-    if (result == null || !context.mounted) return;
-    await _guard(context, () => store.savePreset(result));
+    while (true) {
+      if (!context.mounted) return;
+      final result = await showPresetDialog(
+        context,
+        preset: preset,
+        currency: store.settings.currency,
+      );
+      if (result == null || !context.mounted) return;
+      final saved = await _guard(
+        context,
+        () => store.savePreset(result.preset),
+      );
+      if (!saved || !result.addAnother) return;
+    }
   }
 
-  /// Runs a write to the shared database and reports a failure.
-  Future<void> _guard(
+  /// Runs a write to the shared database and reports a failure. Returns
+  /// true if it was saved.
+  Future<bool> _guard(
     BuildContext context,
     Future<void> Function() write,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await write();
+      return true;
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(cloudError(e))));
+      return false;
     }
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => CallbackShortcuts(
+    // Ctrl/Cmd+N adds an entry.
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.keyN, control: true): () =>
+          _edit(context),
+      const SingleActivator(LogicalKeyboardKey.keyN, meta: true): () =>
+          _edit(context),
+    },
+    child: Focus(autofocus: true, child: _page(context)),
+  );
+
+  Widget _page(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Preisliste')),
     body: ListenableBuilder(
       listenable: store,
@@ -49,7 +73,8 @@ class PriceListPage extends StatelessWidget {
               child: Text(
                 'Häufige Reparaturen mit Arbeitszeit und Ersatzteil. '
                 'Die Arbeitszeiten sind Richtwerte – an die eigene Werkstatt '
-                'anpassen und Teilepreise eintragen.',
+                'anpassen und Teilepreise eintragen. Einen Eintrag antippen '
+                'zum Ändern, mit „Neuer Eintrag“ (Ctrl/Cmd+N) hinzufügen.',
               ),
             ),
             if (presets.isEmpty)
@@ -90,8 +115,9 @@ class PriceListPage extends StatelessWidget {
     ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: () => _edit(context),
+      tooltip: 'Neuer Eintrag (Ctrl/Cmd+N)',
       icon: const Icon(Icons.add),
-      label: const Text('Reparatur'),
+      label: const Text('Neuer Eintrag'),
     ),
   );
 }

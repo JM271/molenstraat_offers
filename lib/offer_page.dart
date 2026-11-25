@@ -6,6 +6,7 @@ import 'package:printing/printing.dart';
 
 import 'bexio.dart';
 import 'catalog.dart';
+import 'dealers.dart';
 import 'dialogs.dart';
 import 'firebase_gate.dart';
 import 'format.dart';
@@ -69,6 +70,16 @@ class _OfferPageState extends State<OfferPage> {
     fn();
     _dirty = true;
   });
+
+  /// Fills the customer from a dealer of the CRM app.
+  Future<void> _pickDealer() async {
+    final dealer = await pickDealer(context, widget.store.dealers);
+    if (dealer == null || !mounted) return;
+    // Replace all three, so nothing of a previously entered customer stays.
+    _customerName.text = dealer.name;
+    _customerPhone.text = dealer.phone;
+    _customerEmail.text = dealer.email;
+  }
 
   Offer _collect() => _offer
     ..customerName = _customerName.text.trim()
@@ -491,6 +502,19 @@ class _OfferPageState extends State<OfferPage> {
             _Section(
               title: 'Kunde',
               children: [
+                ListenableBuilder(
+                  listenable: widget.store,
+                  builder: (context, _) => widget.store.dealers.isEmpty
+                      ? const SizedBox.shrink()
+                      : Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _pickDealer,
+                            icon: const Icon(Icons.storefront_outlined),
+                            label: const Text('Händler aus dem CRM'),
+                          ),
+                        ),
+                ),
                 TextField(
                   controller: _customerName,
                   textCapitalization: TextCapitalization.words,

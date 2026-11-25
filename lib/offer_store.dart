@@ -6,6 +6,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/foundation.dart';
 
 import 'bexio.dart';
+import 'dealers.dart';
 import 'models.dart';
 
 /// Stock of one SKU in the shared inventory of the Inventory app (Spoke).
@@ -33,6 +34,7 @@ class OfferStore extends ChangeNotifier {
     _functions = functions;
     _listen();
     _listenToBexio();
+    _listenToDealers();
   }
 
   final FirebaseFirestore db;
@@ -81,6 +83,7 @@ class OfferStore extends ChangeNotifier {
   final List<CatalogProduct> _customProducts = [];
   final Map<String, int> _lastNumbers = {};
   final Map<String, BexioLink> _bexioLinks = {};
+  final List<CrmDealer> _dealers = [];
 
   final _subscriptions = <StreamSubscription<Object?>>[];
   final _waitingFor = <String>{};
@@ -262,6 +265,35 @@ class OfferStore extends ChangeNotifier {
         },
         onError: (Object error) =>
             debugPrint('bexio links not readable: $error'),
+      ),
+    );
+  }
+
+  /// Dealers from the CRM app, sorted by name, to fill in an offer's
+  /// customer. Empty when there are none or they cannot be read.
+  List<CrmDealer> get dealers => List.unmodifiable(_dealers);
+
+  /// Dealers of the CRM app. Kept apart from [_listen] like the bexio links:
+  /// if they cannot be read, offers work as before, just without the picker.
+  void _listenToDealers() {
+    _subscriptions.add(
+      workshop.collection('crmContacts').snapshots().listen(
+        (s) {
+          _dealers
+            ..clear()
+            ..addAll([
+              for (final doc in s.docs)
+                if (_tryParse(() => CrmDealer.fromJson(doc.data()))
+                    case final d? when d.name.isNotEmpty)
+                  d,
+            ])
+            ..sort(
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            );
+          notifyListeners();
+        },
+        onError: (Object error) =>
+            debugPrint('CRM dealers not readable: $error'),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'format.dart';
 import 'models.dart';
@@ -533,12 +534,19 @@ class _PresetPickerState extends State<_PresetPicker> {
   }
 }
 
+/// A saved price list entry and whether the user wants to add another one
+/// right after it ("Speichern & neu").
+typedef PresetResult = ({RepairPreset preset, bool addAnother});
+
 /// Edits or creates a price list entry. Returns null when cancelled.
-Future<RepairPreset?> showPresetDialog(
+/// Everything works from the keyboard: Enter moves to the next field and
+/// saves in the last one, Ctrl/Cmd+Enter saves from any field, and for a
+/// new entry Ctrl/Cmd+Shift+Enter saves and starts the next one.
+Future<PresetResult?> showPresetDialog(
   BuildContext context, {
   RepairPreset? preset,
   required String currency,
-}) => showDialog<RepairPreset>(
+}) => showDialog<PresetResult>(
   context: context,
   builder: (_) => _PresetDialog(preset: preset, currency: currency),
 );
@@ -569,6 +577,8 @@ class _PresetDialogState extends State<_PresetDialog> {
     text: moneyInput(widget.preset?.partPriceCents ?? 0),
   );
 
+  bool get _isNew => widget.preset == null;
+
   @override
   void dispose() {
     _name.dispose();
@@ -579,10 +589,10 @@ class _PresetDialogState extends State<_PresetDialog> {
     super.dispose();
   }
 
-  void _submit() {
+  void _submit({bool addAnother = false}) {
     if (!_form.currentState!.validate()) return;
-    Navigator.of(context).pop(
-      RepairPreset(
+    Navigator.of(context).pop((
+      preset: RepairPreset(
         id:
             widget.preset?.id ??
             'preset-${DateTime.now().microsecondsSinceEpoch}',
@@ -592,88 +602,123 @@ class _PresetDialogState extends State<_PresetDialog> {
         partName: _partName.text.trim(),
         partPriceCents: parseMoney(_partPrice.text) ?? 0,
       ),
-    );
+      addAnother: addAnother && _isNew,
+    ));
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.preset == null ? 'Reparatur hinzufügen' : 'Reparatur'),
-    content: Form(
-      key: _form,
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _name,
-              autofocus: widget.preset == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Reparatur'),
-              validator: (v) =>
-                  (v ?? '').trim().isEmpty ? 'Namen eingeben' : null,
-            ),
-            TextFormField(
-              controller: _flatPrice,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.enter, control: true): _submit,
+      const SingleActivator(LogicalKeyboardKey.enter, meta: true): _submit,
+      if (_isNew) ...{
+        const SingleActivator(
+          LogicalKeyboardKey.enter,
+          control: true,
+          shift: true,
+        ): () =>
+            _submit(addAnother: true),
+        const SingleActivator(
+          LogicalKeyboardKey.enter,
+          meta: true,
+          shift: true,
+        ): () =>
+            _submit(addAnother: true),
+      },
+    },
+    child: AlertDialog(
+      title: Text(_isNew ? 'Neuer Eintrag' : 'Eintrag bearbeiten'),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _name,
+                autofocus: true,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'Reparatur'),
+                validator: (v) =>
+                    (v ?? '').trim().isEmpty ? 'Namen eingeben' : null,
               ),
-              decoration: InputDecoration(
-                labelText: 'Pauschalpreis (${widget.currency})',
-                helperText: 'Optional, ersetzt Arbeitszeit × Stundensatz',
+              TextFormField(
+                controller: _flatPrice,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textInputAction: TextInputAction.next,
+                decoration: InputDecoration(
+                  labelText: 'Pauschalpreis (${widget.currency})',
+                  helperText: 'Optional, ersetzt Arbeitszeit × Stundensatz',
+                ),
+                validator: validateMoney,
               ),
-              validator: validateMoney,
-            ),
-            // Labour time only applies without a flat price.
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _flatPrice,
-              builder: (context, flat, _) {
-                final hasFlat = (parseMoney(flat.text) ?? 0) > 0;
-                return TextFormField(
-                  controller: _minutes,
-                  enabled: !hasFlat,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: 'Arbeitszeit (Minuten)',
-                    helperText: hasFlat
-                        ? 'Entfällt bei Pauschale'
-                        : '0 = keine Arbeitsposition',
-                  ),
-                  validator: (v) {
-                    if (hasFlat) return null;
-                    final n = int.tryParse((v ?? '').trim());
-                    return n == null || n < 0 ? 'Ganze Minuten eingeben' : null;
-                  },
-                );
-              },
-            ),
-            TextFormField(
-              controller: _partName,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Ersatzteil (optional)',
+              // Labour time only applies without a flat price.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _flatPrice,
+                builder: (context, flat, _) {
+                  final hasFlat = (parseMoney(flat.text) ?? 0) > 0;
+                  return TextFormField(
+                    controller: _minutes,
+                    enabled: !hasFlat,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: 'Arbeitszeit (Minuten)',
+                      helperText: hasFlat
+                          ? 'Entfällt bei Pauschale'
+                          : '0 = keine Arbeitsposition',
+                    ),
+                    validator: (v) {
+                      if (hasFlat) return null;
+                      final n = int.tryParse((v ?? '').trim());
+                      return n == null || n < 0
+                          ? 'Ganze Minuten eingeben'
+                          : null;
+                    },
+                  );
+                },
               ),
-            ),
-            TextFormField(
-              controller: _partPrice,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+              TextFormField(
+                controller: _partName,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Ersatzteil (optional)',
+                ),
               ),
-              decoration: InputDecoration(
-                labelText: 'Teilepreis (${widget.currency})',
+              TextFormField(
+                controller: _partPrice,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textInputAction: TextInputAction.done,
+                decoration: InputDecoration(
+                  labelText: 'Teilepreis (${widget.currency})',
+                  helperText: 'Enter speichert',
+                ),
+                validator: validateMoney,
+                onFieldSubmitted: (_) => _submit(),
               ),
-              validator: validateMoney,
-            ),
-          ],
+            ],
+          ),
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Abbrechen'),
+        ),
+        if (_isNew)
+          TextButton(
+            onPressed: () => _submit(addAnother: true),
+            child: const Text('Speichern & neu'),
+          ),
+        FilledButton(onPressed: _submit, child: const Text('Speichern')),
+      ],
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Abbrechen'),
-      ),
-      FilledButton(onPressed: _submit, child: const Text('Speichern')),
-    ],
   );
 }
 
