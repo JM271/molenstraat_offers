@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'app_locale.dart';
 import 'brand.dart';
 import 'dialogs.dart';
 import 'firebase_gate.dart';
@@ -23,23 +24,28 @@ class OffersApp extends StatelessWidget {
   final OfferStore? store;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'Molenstraat Reparaturangebote',
-    debugShowCheckedModeBanner: false,
-    locale: const Locale('de', 'CH'),
-    supportedLocales: const [Locale('de', 'CH'), Locale('de')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ThemeData(
-      // Black and white like the Molenstraat logo; errors stay red.
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: Colors.black,
-        dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+  Widget build(BuildContext context) => ValueListenableBuilder<Locale>(
+    valueListenable: appLocale,
+    builder: (context, locale, _) => MaterialApp(
+      title: locale.languageCode == 'fr'
+          ? 'Offres de réparation Molenstraat'
+          : 'Molenstraat Reparaturangebote',
+      debugShowCheckedModeBanner: false,
+      locale: locale,
+      supportedLocales: const [Locale('de', 'CH'), Locale('fr')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: ThemeData(
+        // Black and white like the Molenstraat logo; errors stay red.
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.black,
+          dynamicSchemeVariant: DynamicSchemeVariant.monochrome,
+        ),
+        inputDecorationTheme: const InputDecorationTheme(isDense: true),
       ),
-      inputDecorationTheme: const InputDecorationTheme(isDense: true),
+      home: store != null
+          ? HomePage(store: store!)
+          : FirebaseGate(builder: (store) => HomePage(store: store)),
     ),
-    home: store != null
-        ? HomePage(store: store!)
-        : FirebaseGate(builder: (store) => HomePage(store: store)),
   );
 }
 
@@ -73,7 +79,7 @@ class _HomePageState extends State<HomePage> {
     final bexio = store.bexioLink(offer.id);
     final ok = await confirm(
       context,
-      title: 'Angebot löschen?',
+      title: tr(context, 'Angebot löschen?'),
       message:
           'Angebot ${offer.number}'
           '${offer.customerName.isEmpty ? '' : ' (${offer.customerName})'}'
@@ -116,12 +122,12 @@ class _HomePageState extends State<HomePage> {
       title: const BrandLogo(height: 26),
       actions: [
         IconButton(
-          tooltip: 'Preisliste',
+          tooltip: tr(context, 'Preisliste'),
           icon: const Icon(Icons.list_alt),
           onPressed: () => _push(PriceListPage(store: store)),
         ),
         IconButton(
-          tooltip: 'Einstellungen',
+          tooltip: tr(context, 'Einstellungen'),
           icon: const Icon(Icons.settings),
           onPressed: () => _push(SettingsPage(store: store)),
         ),
@@ -163,9 +169,12 @@ class _HomePageState extends State<HomePage> {
                   color: Theme.of(context).colorScheme.tertiaryContainer,
                   child: ListTile(
                     leading: const Icon(Icons.info_outline),
-                    title: const Text('Einstellungen vervollständigen'),
-                    subtitle: const Text(
-                      'Adresse und Stundensatz erscheinen im Angebot.',
+                    title: Text(tr(context, 'Einstellungen vervollständigen')),
+                    subtitle: Text(
+                      tr(
+                        context,
+                        'Adresse und Stundensatz erscheinen im Angebot.',
+                      ),
                     ),
                     onTap: () => _push(SettingsPage(store: store)),
                   ),
@@ -177,7 +186,7 @@ class _HomePageState extends State<HomePage> {
                 child: TextField(
                   decoration: const InputDecoration(
                     prefixIcon: Icon(Icons.search),
-                    hintText: 'Kunde, Nummer, Rahmennummer …',
+                    hintText: tr(context, 'Kunde, Nummer, Rahmennummer …'),
                     border: OutlineInputBorder(),
                   ),
                   onChanged: (v) => setState(() => _query = v.trim()),
@@ -195,7 +204,7 @@ class _HomePageState extends State<HomePage> {
                         padding: const EdgeInsets.only(right: 8),
                         child: FilterChip(
                           label: Text(
-                            '${status?.label ?? 'Alle'} '
+                            '${status == null ? tr(context, 'Alle') : tr(context, status.label)} '
                             '(${store.offers.where((o) => status == null || o.status == status).length})',
                           ),
                           selected: _filter == status,
@@ -214,8 +223,11 @@ class _HomePageState extends State<HomePage> {
                     padding: const EdgeInsets.all(32),
                     child: Text(
                       store.offers.isEmpty
-                          ? 'Noch keine Angebote.\nMit „Neues Angebot“ starten.'
-                          : 'Keine passenden Angebote.',
+                          ? tr(
+                              context,
+                              'Noch keine Angebote.\nMit „Neues Angebot“ starten.',
+                            )
+                          : tr(context, 'Keine passenden Angebote.'),
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -263,7 +275,7 @@ class _HomePageState extends State<HomePage> {
     floatingActionButton: FloatingActionButton.extended(
       onPressed: () => _open(store.newOffer()),
       icon: const Icon(Icons.add),
-      label: const Text('Neues Angebot'),
+      label: Text(tr(context, 'Neues Angebot')),
     ),
   );
 }
@@ -327,7 +339,7 @@ class _OfferCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       offer.customerName.isEmpty
-                          ? 'Ohne Kundenname'
+                          ? tr(context, 'Ohne Kundenname')
                           : offer.customerName,
                       style: Theme.of(context).textTheme.titleMedium,
                       overflow: TextOverflow.ellipsis,
@@ -353,7 +365,7 @@ class _OfferCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      offer.status.label,
+                      tr(context, offer.status.label),
                       style: TextStyle(color: fg, fontSize: 12),
                     ),
                   ),

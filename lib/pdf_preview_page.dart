@@ -11,10 +11,12 @@ class OfferPdfPreviewPage extends StatefulWidget {
     super.key,
     required this.offer,
     required this.settings,
+    this.languageCode = 'de',
   });
 
   final Offer offer;
   final ShopSettings settings;
+  final String languageCode;
 
   @override
   State<OfferPdfPreviewPage> createState() => _OfferPdfPreviewPageState();
@@ -32,7 +34,11 @@ class _OfferPdfPreviewPageState extends State<OfferPdfPreviewPage> {
     child: Scaffold(
       appBar: AppBar(title: Text('Vorschau ${widget.offer.number}')),
       body: PdfPreview(
-        build: (_) => buildOfferPdf(widget.offer, widget.settings),
+        build: (_) => buildOfferPdf(
+          widget.offer,
+          widget.settings,
+          languageCode: widget.languageCode,
+        ),
         pdfFileName: offerFileName(widget.offer),
         canChangePageFormat: false,
         canChangeOrientation: false,

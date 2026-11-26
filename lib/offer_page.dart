@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:printing/printing.dart';
 
+import 'app_locale.dart';
 import 'bexio.dart';
 import 'catalog.dart';
 import 'dealers.dart';
@@ -216,8 +217,13 @@ class _OfferPageState extends State<OfferPage> {
   /// on Android, the downloads folder in the browser.
   Future<void> _downloadPdf(Offer offer) async {
     final messenger = ScaffoldMessenger.of(context);
+    final languageCode = Localizations.localeOf(context).languageCode;
     try {
-      final bytes = await buildOfferPdf(offer, _settings);
+      final bytes = await buildOfferPdf(
+        offer,
+        _settings,
+        languageCode: languageCode,
+      );
       final saved = await FilePicker.saveFile(
         fileName: offerFileName(offer),
         bytes: bytes,
@@ -249,13 +255,20 @@ class _OfferPageState extends State<OfferPage> {
       case _Action.preview:
         final shared = await Navigator.of(context).push<bool>(
           MaterialPageRoute(
-            builder: (_) =>
-                OfferPdfPreviewPage(offer: offer.copy(), settings: _settings),
+            builder: (_) => OfferPdfPreviewPage(
+              offer: offer.copy(),
+              settings: _settings,
+              languageCode: Localizations.localeOf(context).languageCode,
+            ),
           ),
         );
         if (shared == true) await _askMarkSent();
       case _Action.share:
-        final bytes = await buildOfferPdf(offer, _settings);
+        final bytes = await buildOfferPdf(
+          offer,
+          _settings,
+          languageCode: Localizations.localeOf(context).languageCode,
+        );
         await Printing.sharePdf(bytes: bytes, filename: offerFileName(offer));
         await _askMarkSent();
       case _Action.download:
@@ -263,11 +276,21 @@ class _OfferPageState extends State<OfferPage> {
       case _Action.print:
         await Printing.layoutPdf(
           name: offerFileName(offer),
-          onLayout: (_) => buildOfferPdf(offer, _settings),
+          onLayout: (_) => buildOfferPdf(
+            offer,
+            _settings,
+            languageCode: Localizations.localeOf(context).languageCode,
+          ),
         );
       case _Action.copy:
         await Clipboard.setData(
-          ClipboardData(text: offerText(offer, _settings)),
+          ClipboardData(
+            text: offerText(
+              offer,
+              _settings,
+              languageCode: Localizations.localeOf(context).languageCode,
+            ),
+          ),
         );
         if (mounted) {
           ScaffoldMessenger.of(context)
@@ -390,7 +413,7 @@ class _OfferPageState extends State<OfferPage> {
           title: Text(_offer.number),
           actions: [
             IconButton(
-              tooltip: 'PDF-Vorschau',
+              tooltip: tr(context, 'PDF-Vorschau'),
               icon: const Icon(Icons.picture_as_pdf_outlined),
               onPressed: () => _onAction(_Action.preview),
             ),
@@ -460,7 +483,7 @@ class _OfferPageState extends State<OfferPage> {
           padding: const EdgeInsets.fromLTRB(12, 8, 12, 100),
           children: [
             _Section(
-              title: 'Status',
+              title: tr(context, 'Status'),
               children: [
                 Wrap(
                   spacing: 8,
@@ -468,7 +491,7 @@ class _OfferPageState extends State<OfferPage> {
                   children: [
                     for (final s in OfferStatus.values)
                       ChoiceChip(
-                        label: Text(s.label),
+                        label: Text(tr(context, s.label)),
                         selected: _offer.status == s,
                         onSelected: (_) => _change(() => _offer.status = s),
                       ),
@@ -479,12 +502,14 @@ class _OfferPageState extends State<OfferPage> {
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text('Erstellt ${formatDate(_offer.createdAt)}'),
+                    Text(
+                      '${tr(context, 'Erstellt')} ${formatDate(_offer.createdAt)}',
+                    ),
                     TextButton.icon(
                       onPressed: _pickValidUntil,
                       icon: const Icon(Icons.event, size: 18),
                       label: Text(
-                        'Gültig bis ${formatDate(_offer.validUntil)}',
+                        '${tr(context, 'Gültig bis')} ${formatDate(_offer.validUntil)}',
                       ),
                     ),
                   ],
@@ -500,7 +525,7 @@ class _OfferPageState extends State<OfferPage> {
               ],
             ),
             _Section(
-              title: 'Kunde',
+              title: tr(context, 'Kunde'),
               children: [
                 ListenableBuilder(
                   listenable: widget.store,
@@ -511,29 +536,31 @@ class _OfferPageState extends State<OfferPage> {
                           child: TextButton.icon(
                             onPressed: _pickDealer,
                             icon: const Icon(Icons.storefront_outlined),
-                            label: const Text('Händler aus dem CRM'),
+                            label: Text(tr(context, 'Händler aus dem CRM')),
                           ),
                         ),
                 ),
                 TextField(
                   controller: _customerName,
                   textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(labelText: 'Name'),
+                  decoration: InputDecoration(labelText: tr(context, 'Name')),
                 ),
                 TextField(
                   controller: _customerPhone,
                   keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(labelText: 'Telefon'),
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'Telefon'),
+                  ),
                 ),
                 TextField(
                   controller: _customerEmail,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'E-Mail'),
+                  decoration: InputDecoration(labelText: tr(context, 'E-Mail')),
                 ),
               ],
             ),
             _Section(
-              title: 'Fahrrad',
+              title: tr(context, 'Fahrrad'),
               children: [
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _bikeModel,
@@ -553,30 +580,35 @@ class _OfferPageState extends State<OfferPage> {
                 ),
                 TextField(
                   controller: _bikeModel,
-                  decoration: const InputDecoration(
-                    labelText: 'Modell',
-                    hintText: 'oder anderes Modell eingeben',
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'Modell'),
+                    hintText: tr(context, 'oder anderes Modell eingeben'),
                   ),
                 ),
                 TextField(
                   controller: _frameNumber,
                   textCapitalization: TextCapitalization.characters,
-                  decoration: const InputDecoration(labelText: 'Rahmennummer'),
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'Rahmennummer'),
+                  ),
                 ),
                 TextField(
                   controller: _problem,
                   minLines: 2,
                   maxLines: 6,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Befund / Kundenwunsch',
-                    hintText: 'z.B. Bremse hinten schleift, Kette rostig',
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'Befund / Kundenwunsch'),
+                    hintText: tr(
+                      context,
+                      'z.B. Bremse hinten schleift, Kette rostig',
+                    ),
                   ),
                 ),
               ],
             ),
             _Section(
-              title: 'Positionen',
+              title: tr(context, 'Positionen'),
               children: [
                 if (_offer.lines.isEmpty)
                   const Padding(
@@ -605,34 +637,34 @@ class _OfferPageState extends State<OfferPage> {
                     FilledButton.tonalIcon(
                       onPressed: _addFromPriceList,
                       icon: const Icon(Icons.list_alt),
-                      label: const Text('Aus Preisliste'),
+                      label: Text(tr(context, 'Aus Preisliste')),
                     ),
                     FilledButton.tonalIcon(
                       onPressed: _addFromCatalog,
                       icon: const Icon(Icons.inventory_2_outlined),
-                      label: const Text('Teil aus Katalog'),
+                      label: Text(tr(context, 'Teil aus Katalog')),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _addLine(LineKind.part),
                       icon: const Icon(Icons.settings_outlined),
-                      label: const Text('Teil'),
+                      label: Text(tr(context, 'Teil')),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _addLine(LineKind.labour),
                       icon: const Icon(Icons.build_outlined),
-                      label: const Text('Arbeit'),
+                      label: Text(tr(context, 'Arbeit')),
                     ),
                     OutlinedButton.icon(
                       onPressed: () => _addLine(LineKind.flat),
                       icon: const Icon(Icons.sell_outlined),
-                      label: const Text('Pauschale'),
+                      label: Text(tr(context, 'Pauschale')),
                     ),
                   ],
                 ),
               ],
             ),
             _Section(
-              title: 'Summe',
+              title: tr(context, 'Summe'),
               children: [
                 if (missingPrices > 0)
                   Padding(
@@ -660,7 +692,7 @@ class _OfferPageState extends State<OfferPage> {
                     child: TextButton.icon(
                       onPressed: _editDiscount,
                       icon: const Icon(Icons.percent, size: 18),
-                      label: const Text('Rabatt auf das Angebot'),
+                      label: Text(tr(context, 'Rabatt auf das Angebot')),
                     ),
                   ),
                 if (totals.vatRate > 0 && !totals.pricesIncludeVat)
@@ -678,7 +710,7 @@ class _OfferPageState extends State<OfferPage> {
               ],
             ),
             _Section(
-              title: 'Bemerkungen',
+              title: tr(context, 'Bemerkungen'),
               children: [
                 TextField(
                   controller: _notes,
@@ -696,7 +728,7 @@ class _OfferPageState extends State<OfferPage> {
         floatingActionButton: FloatingActionButton.extended(
           onPressed: _saving ? null : () => _save(),
           icon: const Icon(Icons.check),
-          label: const Text('Speichern'),
+          label: Text(tr(context, 'Speichern')),
         ),
       ),
     );

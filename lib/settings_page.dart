@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'app_locale.dart';
 import 'catalog.dart';
 import 'dialogs.dart';
 import 'firebase_gate.dart';
@@ -135,49 +136,79 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Einstellungen')),
+    appBar: AppBar(title: Text(tr(context, 'Einstellungen'))),
     body: Form(
       key: _form,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
         children: [
-          Text('Betrieb', style: Theme.of(context).textTheme.titleMedium),
+          DropdownButtonFormField<String>(
+            key: ValueKey(Localizations.localeOf(context).languageCode),
+            initialValue: Localizations.localeOf(context).languageCode,
+            decoration: InputDecoration(labelText: tr(context, 'Sprache')),
+            items: [
+              DropdownMenuItem(
+                value: 'de',
+                child: Text(tr(context, 'Deutsch')),
+              ),
+              DropdownMenuItem(
+                value: 'fr',
+                child: Text(tr(context, 'Français')),
+              ),
+            ],
+            onChanged: (value) {
+              if (value != null) {
+                appLocale.value = value == 'fr'
+                    ? const Locale('fr')
+                    : const Locale('de', 'CH');
+              }
+            },
+          ),
+          const SizedBox(height: 20),
+          Text(
+            tr(context, 'Betrieb'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           TextFormField(
             controller: _companyName,
-            decoration: const InputDecoration(labelText: 'Firmenname'),
-            validator: (v) =>
-                (v ?? '').trim().isEmpty ? 'Firmennamen eingeben' : null,
+            decoration: InputDecoration(labelText: tr(context, 'Firmenname')),
+            validator: (v) => (v ?? '').trim().isEmpty
+                ? tr(context, 'Firmennamen eingeben')
+                : null,
           ),
           TextFormField(
             controller: _address,
             minLines: 2,
             maxLines: 4,
             decoration: const InputDecoration(
-              labelText: 'Adresse',
+              labelText: tr(context, 'Adresse'),
               hintText: 'Strasse Nr.\nPLZ Ort',
             ),
           ),
           TextFormField(
             controller: _phone,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Telefon'),
+            decoration: InputDecoration(labelText: tr(context, 'Telefon')),
           ),
           TextFormField(
             controller: _email,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'E-Mail'),
+            decoration: InputDecoration(labelText: tr(context, 'E-Mail')),
           ),
           const SizedBox(height: 24),
-          Text('Preise', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            tr(context, 'Preise'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           TextFormField(
             controller: _currency,
-            decoration: const InputDecoration(labelText: 'Währung'),
+            decoration: InputDecoration(labelText: tr(context, 'Währung')),
           ),
           TextFormField(
             controller: _hourlyRate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(
-              labelText: 'Stundensatz Werkstatt',
+              labelText: tr(context, 'Stundensatz Werkstatt'),
             ),
             validator: (v) => validateMoney(v, required: true),
           ),
@@ -185,8 +216,8 @@ class _SettingsPageState extends State<SettingsPage> {
             controller: _vatRate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: const InputDecoration(
-              labelText: 'MwSt-Satz (%)',
-              helperText: '0, wenn nicht mehrwertsteuerpflichtig',
+              labelText: tr(context, 'MwSt-Satz (%)'),
+              helperText: tr(context, '0, wenn nicht mehrwertsteuerpflichtig'),
             ),
             validator: (v) {
               final n = double.tryParse((v ?? '').trim().replaceAll(',', '.'));
@@ -195,7 +226,7 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Preise inkl. MwSt'),
+            title: Text(tr(context, 'Preise inkl. MwSt')),
             subtitle: Text(
               _pricesIncludeVat
                   ? 'Eingegebene Preise enthalten die MwSt bereits'
@@ -205,11 +236,17 @@ class _SettingsPageState extends State<SettingsPage> {
             onChanged: (v) => setState(() => _pricesIncludeVat = v),
           ),
           const SizedBox(height: 16),
-          Text('Katalogpreise', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            tr(context, 'Katalogpreise'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 4),
           _catalogPrices(),
           const SizedBox(height: 24),
-          Text('Angebot', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            tr(context, 'Angebot'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           TextFormField(
             controller: _validityDays,
             keyboardType: TextInputType.number,
@@ -235,7 +272,7 @@ class _SettingsPageState extends State<SettingsPage> {
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _save,
       icon: const Icon(Icons.check),
-      label: const Text('Speichern'),
+      label: Text(tr(context, 'Speichern')),
     ),
   );
 }

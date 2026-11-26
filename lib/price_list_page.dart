@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'app_locale.dart';
+
 import 'package:flutter/services.dart';
 
 import 'dialogs.dart';
@@ -59,7 +62,7 @@ class PriceListPage extends StatelessWidget {
   );
 
   Widget _page(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Preisliste')),
+    appBar: AppBar(title: Text(tr(context, 'Preisliste'))),
     body: ListenableBuilder(
       listenable: store,
       builder: (context, _) {
@@ -80,7 +83,9 @@ class PriceListPage extends StatelessWidget {
             if (presets.isEmpty)
               const Padding(
                 padding: EdgeInsets.all(32),
-                child: Center(child: Text('Die Preisliste ist leer.')),
+                child: Center(
+                  child: Text(tr(context, 'Die Preisliste ist leer.')),
+                ),
               ),
             for (var i = 0; i < presets.length; i++)
               Dismissible(
@@ -117,7 +122,7 @@ class PriceListPage extends StatelessWidget {
       onPressed: () => _edit(context),
       tooltip: 'Neuer Eintrag (Ctrl/Cmd+N)',
       icon: const Icon(Icons.add),
-      label: const Text('Neuer Eintrag'),
+      label: Text(tr(context, 'Neuer Eintrag')),
     ),
   );
 }

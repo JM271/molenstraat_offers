@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
+import 'app_locale.dart';
+
 import 'package:flutter/services.dart';
 
 import 'brand.dart';
@@ -182,7 +185,7 @@ class _PendingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Freigabe ausstehend'),
+      title: Text(tr(context, 'Freigabe ausstehend')),
       actions: const [SignOutButton()],
     ),
     body: ListView(
@@ -202,7 +205,7 @@ class _PendingPage extends StatelessWidget {
           child: TextButton.icon(
             onPressed: () => Clipboard.setData(ClipboardData(text: user.uid)),
             icon: const Icon(Icons.copy),
-            label: const Text('Benutzer-ID kopieren'),
+            label: Text(tr(context, 'Benutzer-ID kopieren')),
           ),
         ),
       ],
@@ -303,14 +306,19 @@ class _LoginPageState extends State<LoginPage> {
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 8),
-                const Text('Dasselbe Konto wie in der Inventar-App (Spoke).'),
+                Text(
+                  tr(
+                    context,
+                    'Dasselbe Konto wie in der Inventar-App (Spoke).',
+                  ),
+                ),
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _email,
                   enabled: !_busy,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  decoration: const InputDecoration(labelText: 'E-Mail'),
+                  decoration: InputDecoration(labelText: tr(context, 'E-Mail')),
                   validator: (v) =>
                       v != null && v.contains('@') ? null : 'E-Mail eingeben',
                 ),
@@ -324,7 +332,9 @@ class _LoginPageState extends State<LoginPage> {
                         ? AutofillHints.newPassword
                         : AutofillHints.password,
                   ],
-                  decoration: const InputDecoration(labelText: 'Passwort'),
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'Passwort'),
+                  ),
                   validator: (v) =>
                       (v?.length ?? 0) >= 6 ? null : 'Mindestens 6 Zeichen',
                   onFieldSubmitted: (_) => _submit(),
@@ -371,7 +381,7 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 TextButton(
                   onPressed: _busy ? null : () => _submit(reset: true),
-                  child: const Text('Passwort vergessen?'),
+                  child: Text(tr(context, 'Passwort vergessen?')),
                 ),
                 if (_register)
                   const Text(

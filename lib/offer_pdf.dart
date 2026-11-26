@@ -10,27 +10,70 @@ import 'models.dart';
 final _ink = PdfColor.fromHex('#111111');
 final _grey = PdfColor.fromHex('#666666');
 
+String _pdfTr(String german, String languageCode) => languageCode == 'fr'
+    ? const {
+            'Reparaturangebot': 'Offre de réparation',
+            'Datum': 'Date',
+            'Gültig bis': 'Valable jusqu’au',
+            'Kunde': 'Client',
+            'Fahrrad': 'Vélo',
+            'Befund': 'Diagnostic',
+            'Befund / Auftrag': 'Diagnostic / commande',
+            'gratis': 'offert',
+            'Gratis': 'Offert',
+            'Summe Positionen': 'Total des éléments',
+            'Zwischensumme': 'Sous-total',
+            'MwSt': 'TVA',
+            'Total': 'Total',
+            'inkl.': 'dont',
+            'Seite': 'Page',
+            'Beschreibung': 'Description',
+            'Menge': 'Quantité',
+            'Einzelpreis': 'Prix unitaire',
+            'Betrag': 'Montant',
+            'Material': 'Matériel',
+            'Arbeit': 'Main-d’œuvre',
+            'Bemerkungen': 'Remarques',
+            'Ort, Datum': 'Lieu, date',
+            'Auftrag erteilt (Unterschrift)': 'Commande validée (signature)',
+            'Teil': 'Pièce',
+            'Pauschale': 'Forfait',
+          }[german] ??
+          german
+    : german;
+
 String offerFileName(Offer offer) =>
     'Reparaturangebot_${offer.number}.pdf'.replaceAll(RegExp(r'[^\w.-]'), '_');
 
 /// Plain-text version of the offer, for pasting into messages or e-mails.
-String offerText(Offer offer, ShopSettings settings) {
+String offerText(
+  Offer offer,
+  ShopSettings settings, {
+  String languageCode = 'de',
+}) {
   final totals = offer.totals(settings);
   String money(int cents) => formatMoney(cents, settings.currency);
   final b = StringBuffer()
-    ..writeln('${settings.companyName} – Reparaturangebot ${offer.number}')
-    ..writeln('Datum: ${formatDate(offer.createdAt)}')
-    ..writeln('Gültig bis: ${formatDate(offer.validUntil)}');
-  if (offer.customerName.isNotEmpty) b.writeln('Kunde: ${offer.customerName}');
+    ..writeln(
+      '${settings.companyName} – ${_pdfTr('Reparaturangebot', languageCode)} ${offer.number}',
+    )
+    ..writeln(
+      '${_pdfTr('Datum', languageCode)}: ${formatDate(offer.createdAt)}',
+    )
+    ..writeln(
+      '${_pdfTr('Gültig bis', languageCode)}: ${formatDate(offer.validUntil)}',
+    );
+  if (offer.customerName.isNotEmpty)
+    b.writeln('${_pdfTr('Kunde', languageCode)}: ${offer.customerName}');
   final bike = [
     offer.bikeModel,
     if (offer.frameNumber.isNotEmpty) 'Rahmen-Nr. ${offer.frameNumber}',
   ].where((s) => s.isNotEmpty).join(', ');
-  if (bike.isNotEmpty) b.writeln('Fahrrad: $bike');
+  if (bike.isNotEmpty) b.writeln('${_pdfTr('Fahrrad', languageCode)}: $bike');
   if (offer.problem.isNotEmpty) {
     b
       ..writeln()
-      ..writeln('Befund: ${offer.problem}');
+      ..writeln('${_pdfTr('Befund', languageCode)}: ${offer.problem}');
   }
   b.writeln();
   for (final line in offer.lines) {
@@ -39,7 +82,7 @@ String offerText(Offer offer, ShopSettings settings) {
       '- ${line.description}'
       '${line.sku.isEmpty ? '' : ' (Art.-Nr. ${line.sku})'}: '
       '${line.isFree
-          ? '$price, gratis'
+          ? '$price, ${_pdfTr('gratis', languageCode)}'
           : line.hasDiscount
           ? '$price = ${money(line.grossCents)}, '
                 '${formatLineDiscount(line)} = ${money(line.totalCents)}'
@@ -49,22 +92,26 @@ String offerText(Offer offer, ShopSettings settings) {
   b.writeln();
   if (offer.discount case final discount? when totals.discountCents > 0) {
     b
-      ..writeln('Summe Positionen: ${money(totals.itemsCents)}')
+      ..writeln(
+        '${_pdfTr('Summe Positionen', languageCode)}: ${money(totals.itemsCents)}',
+      )
       ..writeln(
         '${formatOfferDiscount(discount)}: ${money(-totals.discountCents)}',
       );
   }
   if (totals.vatRate > 0 && !totals.pricesIncludeVat) {
     b
-      ..writeln('Zwischensumme: ${money(totals.linesCents)}')
       ..writeln(
-        'MwSt ${formatVatRate(totals.vatRate)}%: ${money(totals.vatCents)}',
+        '${_pdfTr('Zwischensumme', languageCode)}: ${money(totals.linesCents)}',
+      )
+      ..writeln(
+        '${_pdfTr('MwSt', languageCode)} ${formatVatRate(totals.vatRate)}%: ${money(totals.vatCents)}',
       );
   }
-  b.writeln('Total: ${money(totals.totalCents)}');
+  b.writeln('${_pdfTr('Total', languageCode)}: ${money(totals.totalCents)}');
   if (totals.vatRate > 0 && totals.pricesIncludeVat) {
     b.writeln(
-      'inkl. ${formatVatRate(totals.vatRate)}% MwSt: ${money(totals.vatCents)}',
+      '${_pdfTr('inkl.', languageCode)} ${formatVatRate(totals.vatRate)}% ${_pdfTr('MwSt', languageCode)}: ${money(totals.vatCents)}',
     );
   }
   if (offer.notes.isNotEmpty) {
@@ -80,7 +127,11 @@ String offerText(Offer offer, ShopSettings settings) {
   return b.toString().trimRight();
 }
 
-Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
+Future<Uint8List> buildOfferPdf(
+  Offer offer,
+  ShopSettings settings, {
+  String languageCode = 'de',
+}) async {
   final totals = offer.totals(settings);
   String money(int cents) => formatMoney(cents, settings.currency);
   final logo = pw.MemoryImage(
@@ -94,7 +145,7 @@ Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
   // Noto Sans covers umlauts, €, dashes and typographic quotes, which the
   // built-in PDF fonts cannot render.
   final doc = pw.Document(
-    title: 'Reparaturangebot ${offer.number}',
+    title: '${_pdfTr('Reparaturangebot', languageCode)} ${offer.number}',
     author: settings.companyName,
     theme: pw.ThemeData.withFont(
       base: pw.Font.ttf(
@@ -162,7 +213,7 @@ Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
       footer: (context) => pw.Align(
         alignment: pw.Alignment.centerRight,
         child: pw.Text(
-          '${offer.number} · Seite ${context.pageNumber}/${context.pagesCount}',
+          '${offer.number} · ${_pdfTr('Seite', languageCode)} ${context.pageNumber}/${context.pagesCount}',
           style: pw.TextStyle(fontSize: 8, color: _grey),
         ),
       ),
@@ -200,7 +251,7 @@ Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
               crossAxisAlignment: pw.CrossAxisAlignment.end,
               children: [
                 pw.Text(
-                  'Reparaturangebot',
+                  _pdfTr('Reparaturangebot', languageCode),
                   style: pw.TextStyle(
                     fontSize: 16,
                     fontWeight: pw.FontWeight.bold,
@@ -211,11 +262,11 @@ Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
                   style: const pw.TextStyle(fontSize: 10),
                 ),
                 pw.Text(
-                  'Datum: ${formatDate(offer.createdAt)}',
+                  '${_pdfTr('Datum', languageCode)}: ${formatDate(offer.createdAt)}',
                   style: const pw.TextStyle(fontSize: 10),
                 ),
                 pw.Text(
-                  'Gültig bis: ${formatDate(offer.validUntil)}',
+                  '${_pdfTr('Gültig bis', languageCode)}: ${formatDate(offer.validUntil)}',
                   style: const pw.TextStyle(fontSize: 10),
                 ),
               ],
@@ -229,14 +280,14 @@ Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             pw.Expanded(
-              child: infoBlock('Kunde', [
+              child: infoBlock(_pdfTr('Kunde', languageCode), [
                 offer.customerName,
                 offer.customerPhone,
                 offer.customerEmail,
               ]),
             ),
             pw.Expanded(
-              child: infoBlock('Fahrrad', [
+              child: infoBlock(_pdfTr('Fahrrad', languageCode), [
                 offer.bikeModel,
                 if (offer.frameNumber.isNotEmpty)
                   'Rahmen-Nr. ${offer.frameNumber}',
@@ -246,23 +297,29 @@ Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
         ),
         if (offer.problem.trim().isNotEmpty) ...[
           pw.SizedBox(height: 12),
-          infoBlock('Befund / Auftrag', [offer.problem]),
+          infoBlock(_pdfTr('Befund / Auftrag', languageCode), [offer.problem]),
         ],
         pw.SizedBox(height: 16),
         pw.TableHelper.fromTextArray(
-          headers: ['Pos.', 'Beschreibung', 'Menge', 'Einzelpreis', 'Betrag'],
+          headers: [
+            'Pos.',
+            _pdfTr('Beschreibung', languageCode),
+            _pdfTr('Menge', languageCode),
+            _pdfTr('Einzelpreis', languageCode),
+            _pdfTr('Betrag', languageCode),
+          ],
           data: [
             for (var i = 0; i < offer.lines.length; i++)
               [
                 '${i + 1}',
-                '${offer.lines[i].kind.label}: ${offer.lines[i].description}'
+                '${_pdfTr(offer.lines[i].kind.label, languageCode)}: ${offer.lines[i].description}'
                     '${offer.lines[i].sku.isEmpty ? '' : '\nArt.-Nr. ${offer.lines[i].sku}'}'
                     '${offer.lines[i].hasDiscount && !offer.lines[i].isFree ? '\n${formatLineDiscount(offer.lines[i])} '
                               '(${money(-offer.lines[i].discountCents)})' : ''}',
                 formatLineQuantity(offer.lines[i]),
                 money(offer.lines[i].unitPriceCents),
                 offer.lines[i].isFree
-                    ? 'Gratis'
+                    ? _pdfTr('Gratis', languageCode)
                     : money(offer.lines[i].totalCents),
               ],
           ],
@@ -296,29 +353,39 @@ Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
         ),
         pw.SizedBox(height: 10),
         if (totals.partsCents > 0 && totals.labourCents > 0) ...[
-          sumRow('Material', money(totals.partsCents)),
-          sumRow('Arbeit', money(totals.labourCents)),
+          sumRow(_pdfTr('Material', languageCode), money(totals.partsCents)),
+          sumRow(_pdfTr('Arbeit', languageCode), money(totals.labourCents)),
         ] else if (totals.discountCents > 0)
-          sumRow('Summe Positionen', money(totals.itemsCents)),
+          sumRow(
+            _pdfTr('Summe Positionen', languageCode),
+            money(totals.itemsCents),
+          ),
         if (offer.discount case final discount? when totals.discountCents > 0)
           sumRow(formatOfferDiscount(discount), money(-totals.discountCents)),
         if (totals.vatRate > 0 && !totals.pricesIncludeVat) ...[
-          sumRow('Zwischensumme', money(totals.linesCents)),
           sumRow(
-            'MwSt ${formatVatRate(totals.vatRate)}%',
+            _pdfTr('Zwischensumme', languageCode),
+            money(totals.linesCents),
+          ),
+          sumRow(
+            '${_pdfTr('MwSt', languageCode)} ${formatVatRate(totals.vatRate)}%',
             money(totals.vatCents),
           ),
         ],
         pw.SizedBox(height: 4),
-        sumRow('Total', money(totals.totalCents), bold: true),
+        sumRow(
+          _pdfTr('Total', languageCode),
+          money(totals.totalCents),
+          bold: true,
+        ),
         if (totals.vatRate > 0 && totals.pricesIncludeVat)
           sumRow(
-            'inkl. ${formatVatRate(totals.vatRate)}% MwSt',
+            '${_pdfTr('inkl.', languageCode)} ${formatVatRate(totals.vatRate)}% ${_pdfTr('MwSt', languageCode)}',
             money(totals.vatCents),
           ),
         if (offer.notes.trim().isNotEmpty) ...[
           pw.SizedBox(height: 16),
-          infoBlock('Bemerkungen', [offer.notes]),
+          infoBlock(_pdfTr('Bemerkungen', languageCode), [offer.notes]),
         ],
         if (settings.footer.trim().isNotEmpty) ...[
           pw.SizedBox(height: 16),
@@ -330,10 +397,14 @@ Future<Uint8List> buildOfferPdf(Offer offer, ShopSettings settings) async {
         pw.SizedBox(height: 36),
         pw.Row(
           children: [
-            pw.Expanded(child: _signatureLine('Ort, Datum')),
+            pw.Expanded(
+              child: _signatureLine(_pdfTr('Ort, Datum', languageCode)),
+            ),
             pw.SizedBox(width: 30),
             pw.Expanded(
-              child: _signatureLine('Auftrag erteilt (Unterschrift)'),
+              child: _signatureLine(
+                _pdfTr('Auftrag erteilt (Unterschrift)', languageCode),
+              ),
             ),
           ],
         ),
