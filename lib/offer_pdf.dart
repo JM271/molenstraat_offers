@@ -110,6 +110,7 @@ String offerText(
     ..writeln(
       '${settings.companyName} – ${_pdfTr('Reparaturangebot', languageCode)} ${offer.number}',
     )
+    ..writeln(defaultShopAddress)
     ..writeln(
       '${_pdfTr('Datum', languageCode)}: ${formatDate(offer.createdAt)}',
     )
@@ -290,7 +291,7 @@ Future<Uint8List> buildOfferPdf(
                       ),
                     ),
                   for (final row in [
-                    ...settings.address.split('\n'),
+                    ...defaultShopAddress.split('\n'),
                     settings.phone,
                     settings.email,
                   ].where((r) => r.trim().isNotEmpty))
