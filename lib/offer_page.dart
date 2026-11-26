@@ -102,6 +102,15 @@ class _OfferPageState extends State<OfferPage> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final saved = await widget.store.saveOffer(_collect().copy());
+      var crmCreated = false;
+      Object? crmError;
+      try {
+        crmCreated = await widget.store.saveCustomerToCrm(saved);
+      } catch (e) {
+        // The offer is already saved. Keep it saved and tell the user that
+        // the CRM update needs attention.
+        crmError = e;
+      }
       // A new offer gets its final number on save; someone else may have
       // taken the provisional one meanwhile.
       final renumbered = saved.number != _offer.number;
@@ -118,6 +127,20 @@ class _OfferPageState extends State<OfferPage> {
         messenger.showSnackBar(
           SnackBar(
             content: Text('${tr(context, 'Gespeichert als')} ${saved.number}'),
+          ),
+        );
+      }
+      if (crmCreated) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(tr(context, 'Kunde im CRM gespeichert.'))),
+        );
+      }
+      if (crmError != null) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              '${tr(context, 'Angebot gespeichert, aber Kunde konnte nicht im CRM gespeichert werden.')}: ${tr(context, cloudError(crmError))}',
+            ),
           ),
         );
       }

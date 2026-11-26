@@ -62,6 +62,8 @@ class OfferStore extends ChangeNotifier {
       workshop.collection('partPrices');
   CollectionReference<Map<String, dynamic>> get _productsRef =>
       workshop.collection('products');
+  CollectionReference<Map<String, dynamic>> get _crmContactsRef =>
+      workshop.collection('crmContacts');
 
   /// The products' pictures, one document per file name of an imageAsset.
   /// Saved by tool/product_images in the Inventory repo; only read here.
@@ -269,15 +271,14 @@ class OfferStore extends ChangeNotifier {
     );
   }
 
-  /// Dealers from the CRM app, sorted by name, to fill in an offer's
-  /// customer. Empty when there are none or they cannot be read.
+  /// CRM contacts sorted by name, to fill in an offer's customer. Empty when
+  /// there are none or they cannot be read.
   List<CrmDealer> get dealers => List.unmodifiable(_dealers);
 
-  /// Dealers of the CRM app. Kept apart from [_listen] like the bexio links:
-  /// if they cannot be read, offers work as before, just without the picker.
+  /// CRM contacts are kept apart from [_listen] like the bexio links.
   void _listenToDealers() {
     _subscriptions.add(
-      workshop.collection('crmContacts').snapshots().listen(
+      _crmContactsRef.snapshots().listen(
         (s) {
           _dealers
             ..clear()
@@ -296,6 +297,74 @@ class OfferStore extends ChangeNotifier {
             debugPrint('CRM dealers not readable: $error'),
       ),
     );
+  }
+
+  /// Saves an offer customer to the CRM, updating a matching contact instead
+  /// of creating a duplicate. Returns true when a new contact was created.
+  Future<bool> saveCustomerToCrm(Offer offer) async {
+    final name = offer.customerName.trim();
+    if (name.isEmpty) return false;
+
+    String normalized(String value) =>
+        value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+    String digits(String value) => value.replaceAll(RegExp(r'\D'), '');
+    final email = offer.customerEmail.trim();
+    final phone = offer.customerPhone.trim();
+    final nameKey = normalized(name);
+    final emailKey = normalized(email);
+    final phoneKey = digits(phone);
+
+    final contacts = await _crmContactsRef.get();
+    QueryDocumentSnapshot<Map<String, dynamic>>? match;
+    for (final doc in contacts.docs) {
+      final data = doc.data();
+      final existingEmail = normalized(data['email'] as String? ?? '');
+      final existingPhone = digits(data['phone'] as String? ?? '');
+      final existingName = normalized(data['name'] as String? ?? '');
+      final sameEmail = emailKey.isNotEmpty && emailKey == existingEmail;
+      final samePhone = phoneKey.length >= 7 && phoneKey == existingPhone;
+      final sameName =
+          nameKey == existingName &&
+          (emailKey.isEmpty ||
+              existingEmail.isEmpty ||
+              emailKey == existingEmail) &&
+          (phoneKey.isEmpty ||
+              existingPhone.isEmpty ||
+              phoneKey == existingPhone);
+      if (sameEmail || samePhone || sameName) {
+        match = doc;
+        break;
+      }
+    }
+
+    if (match != null) {
+      await match.reference.set({
+        'id': match.id,
+        'name': name,
+        if (email.isNotEmpty) 'email': email,
+        if (phone.isNotEmpty) 'phone': phone,
+      }, SetOptions(merge: true));
+      return false;
+    }
+
+    final ref = _crmContactsRef.doc();
+    await ref.set({
+      'id': ref.id,
+      'kind': 'person',
+      'name': name,
+      'type': 'unknown',
+      'contactPerson': '',
+      'street': '',
+      'postalCode': '',
+      'city': '',
+      'email': email,
+      'phone': phone,
+      'website': '',
+      'status': 'lead',
+      'createdAt': DateTime.now().toIso8601String(),
+      'notes': '',
+    });
+    return true;
   }
 
   /// The bexio quote of an offer, null if it was never transferred.

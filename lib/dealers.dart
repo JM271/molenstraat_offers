@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'app_locale.dart';
 
-/// A dealer from the Molenstraat CRM app, stored in
-/// `workshops/molenstraat/crmContacts`. This app only reads them; dealers
-/// are added and edited in the CRM.
+/// A contact from the Molenstraat CRM app, stored in
+/// `workshops/molenstraat/crmContacts`.
 class CrmDealer {
   const CrmDealer({
     required this.id,

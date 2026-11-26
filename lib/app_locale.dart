@@ -298,6 +298,9 @@ final Map<String, String> _fr = {
       'Trop de tentatives. Veuillez réessayer plus tard.',
   'Vorgang fehlgeschlagen. Bitte erneut versuchen.':
       'Échec de l’opération. Veuillez réessayer.',
+  'Kunde im CRM gespeichert.': 'Client enregistré dans le CRM.',
+  'Angebot gespeichert, aber Kunde konnte nicht im CRM gespeichert werden.':
+      'Offre enregistrée, mais impossible d’enregistrer le client dans le CRM.',
   'Firebase ist für diese Plattform nicht eingerichtet.':
       'Firebase n’est pas configuré pour cette plateforme.',
   'Vorgang fehlgeschlagen ({code}). Bitte erneut versuchen.':
