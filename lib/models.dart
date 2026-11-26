@@ -582,7 +582,7 @@ const bikeModels = ['Mooi', 'Dapper Pro', 'Mini MS', 'Storm'];
 class ShopSettings {
   const ShopSettings({
     this.companyName = 'Molenstraat Fatbikes',
-    this.address = '',
+    this.address = defaultShopAddress,
     this.phone = '',
     this.email = '',
     this.hourlyRateCents = 0,
@@ -647,9 +647,10 @@ class ShopSettings {
 
   factory ShopSettings.fromJson(Map<String, dynamic> json) {
     const d = ShopSettings();
+    final address = json['address'] as String?;
     return ShopSettings(
       companyName: json['companyName'] as String? ?? d.companyName,
-      address: json['address'] as String? ?? d.address,
+      address: address == null || address.trim().isEmpty ? d.address : address,
       phone: json['phone'] as String? ?? d.phone,
       email: json['email'] as String? ?? d.email,
       hourlyRateCents:
@@ -662,3 +663,6 @@ class ShopSettings {
     );
   }
 }
+
+const defaultShopAddress =
+    'La Poya Fribourg\nAvenue du Général Guisan 1\n1700 Fribourg';
