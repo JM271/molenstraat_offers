@@ -180,7 +180,7 @@ class _SettingsPageState extends State<SettingsPage> {
             controller: _address,
             minLines: 2,
             maxLines: 4,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: tr(context, 'Adresse'),
               hintText: 'Strasse Nr.\nPLZ Ort',
             ),
@@ -207,7 +207,7 @@ class _SettingsPageState extends State<SettingsPage> {
           TextFormField(
             controller: _hourlyRate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: tr(context, 'Stundensatz Werkstatt'),
             ),
             validator: (v) => validateMoney(v, required: true),
@@ -215,7 +215,7 @@ class _SettingsPageState extends State<SettingsPage> {
           TextFormField(
             controller: _vatRate,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: tr(context, 'MwSt-Satz (%)'),
               helperText: tr(context, '0, wenn nicht mehrwertsteuerpflichtig'),
             ),

@@ -184,7 +184,7 @@ class _HomePageState extends State<HomePage> {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
                 child: TextField(
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     prefixIcon: Icon(Icons.search),
                     hintText: tr(context, 'Kunde, Nummer, Rahmennummer …'),
                     border: OutlineInputBorder(),

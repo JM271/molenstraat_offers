@@ -81,7 +81,7 @@ class PriceListPage extends StatelessWidget {
               ),
             ),
             if (presets.isEmpty)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(
                   child: Text(tr(context, 'Die Preisliste ist leer.')),
