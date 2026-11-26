@@ -71,7 +71,7 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(cloudError(e))));
+            .showSnackBar(SnackBar(content: Text(tr(context, cloudError(e)))));
       }
       return;
     }
@@ -101,12 +101,14 @@ class _SettingsPageState extends State<SettingsPage> {
           content: Text(
             changed == 0
                 ? 'Alle Preise waren schon gespeichert'
-                : '$changed Preise gespeichert',
+                : trCount(context, '{count} Preise gespeichert', changed),
           ),
         ),
       );
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(cloudError(e))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(tr(context, cloudError(e)))),
+      );
     }
   }
 
@@ -120,14 +122,17 @@ class _SettingsPageState extends State<SettingsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '$priced von ${products.length} Katalogprodukten haben einen '
-            'Preis. Importierte Preise gelten sofort auf allen Geräten.',
+            trParams(
+              context,
+              '{priced} von {total} Katalogprodukten haben einen Preis. Importierte Preise gelten sofort auf allen Geräten.',
+              {'priced': priced, 'total': products.length},
+            ),
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: _importPrices,
             icon: const Icon(Icons.upload_outlined),
-            label: const Text('Katalogpreise importieren'),
+            label: Text(tr(context, 'Katalogpreise importieren')),
           ),
         ],
       );
@@ -182,7 +187,7 @@ class _SettingsPageState extends State<SettingsPage> {
             maxLines: 4,
             decoration: InputDecoration(
               labelText: tr(context, 'Adresse'),
-              hintText: 'Strasse Nr.\nPLZ Ort',
+              hintText: tr(context, 'Strasse Nr.\nPLZ Ort'),
             ),
           ),
           TextFormField(
@@ -210,7 +215,8 @@ class _SettingsPageState extends State<SettingsPage> {
             decoration: InputDecoration(
               labelText: tr(context, 'Stundensatz Werkstatt'),
             ),
-            validator: (v) => validateMoney(v, required: true),
+            validator: (v) =>
+                validateMoney(v, required: true, context: context),
           ),
           TextFormField(
             controller: _vatRate,
@@ -228,9 +234,12 @@ class _SettingsPageState extends State<SettingsPage> {
             contentPadding: EdgeInsets.zero,
             title: Text(tr(context, 'Preise inkl. MwSt')),
             subtitle: Text(
-              _pricesIncludeVat
-                  ? 'Eingegebene Preise enthalten die MwSt bereits'
-                  : 'MwSt wird zu den Preisen addiert',
+              tr(
+                context,
+                _pricesIncludeVat
+                    ? 'Eingegebene Preise enthalten die MwSt bereits'
+                    : 'MwSt wird zu den Preisen addiert',
+              ),
             ),
             value: _pricesIncludeVat,
             onChanged: (v) => setState(() => _pricesIncludeVat = v),
@@ -250,20 +259,22 @@ class _SettingsPageState extends State<SettingsPage> {
           TextFormField(
             controller: _validityDays,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Gültigkeit neuer Angebote (Tage)',
+            decoration: InputDecoration(
+              labelText: tr(context, 'Gültigkeit neuer Angebote (Tage)'),
             ),
             validator: (v) {
               final n = int.tryParse((v ?? '').trim());
-              return n == null || n < 1 ? 'Anzahl Tage eingeben' : null;
+              return n == null || n < 1
+                  ? tr(context, 'Anzahl Tage eingeben')
+                  : null;
             },
           ),
           TextFormField(
             controller: _footer,
             minLines: 2,
             maxLines: 6,
-            decoration: const InputDecoration(
-              labelText: 'Hinweis unten im Angebot',
+            decoration: InputDecoration(
+              labelText: tr(context, 'Hinweis unten im Angebot'),
             ),
           ),
         ],

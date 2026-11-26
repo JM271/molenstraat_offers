@@ -3,15 +3,19 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import 'app_locale.dart';
 import 'format.dart';
 import 'models.dart';
 import 'offer_store.dart';
 import 'product_images.dart';
 
 /// Short stock text such as "Lager 3" or "Lager 2 + 1 Auto".
-String stockLabel(StockLevel stock) => stock.car > 0
-    ? 'Lager ${stock.workshop} + ${stock.car} Auto'
-    : 'Lager ${stock.workshop}';
+String stockLabel(StockLevel stock, BuildContext context) {
+  final french = Localizations.localeOf(context).languageCode == 'fr';
+  return stock.car > 0
+      ? '${french ? 'Stock' : 'Lager'} ${stock.workshop} + ${stock.car} ${french ? 'voiture' : 'Auto'}'
+      : '${french ? 'Stock' : 'Lager'} ${stock.workshop}';
+}
 
 /// Category names in catalog order, without duplicates.
 List<String> catalogCategories(List<CatalogProduct> products) => [
@@ -87,8 +91,8 @@ class _CatalogPickerState extends State<_CatalogPicker> {
       future: _products,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const Center(
-            child: Text('Katalog konnte nicht geladen werden'),
+          return Center(
+            child: Text(tr(context, 'Katalog konnte nicht geladen werden')),
           );
         }
         final products = snapshot.data;
@@ -107,9 +111,9 @@ class _CatalogPickerState extends State<_CatalogPicker> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: TextField(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: 'Teil oder Artikelnummer suchen',
+                  hintText: tr(context, 'Teil oder Artikelnummer suchen'),
                   border: OutlineInputBorder(),
                   isDense: true,
                 ),
@@ -126,7 +130,9 @@ class _CatalogPickerState extends State<_CatalogPicker> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
-                        label: Text(c ?? 'Alle'),
+                        label: Text(
+                          c == null ? tr(context, 'Alle') : tr(context, c),
+                        ),
                         selected: _category == c,
                         onSelected: (_) => setState(() => _category = c),
                       ),
@@ -137,7 +143,7 @@ class _CatalogPickerState extends State<_CatalogPicker> {
             const SizedBox(height: 4),
             Expanded(
               child: visible.isEmpty
-                  ? const Center(child: Text('Kein Teil gefunden'))
+                  ? Center(child: Text(tr(context, 'Kein Teil gefunden')))
                   // Large pictures: two columns on a phone, more on wide
                   // screens.
                   : GridView.builder(
@@ -158,7 +164,7 @@ class _CatalogPickerState extends State<_CatalogPicker> {
                           product: p,
                           price: price > 0
                               ? formatMoney(price, widget.currency)
-                              : 'Preis fehlt',
+                              : tr(context, 'Preis fehlt'),
                           stock: widget.stockOf?.call(p.sku),
                           onTap: () => Navigator.of(context).pop(p),
                         );
@@ -225,7 +231,9 @@ class _ProductCard extends StatelessWidget {
                     style: theme.textTheme.bodyMedium,
                   ),
                   Text(
-                    stock == null ? 'Nicht im Lager' : stockLabel(stock),
+                    stock == null
+                        ? tr(context, 'Nicht im Lager')
+                        : stockLabel(stock, context),
                     style: small,
                     maxLines: 1,
                   ),
@@ -441,7 +449,7 @@ class _PriceImportDialogState extends State<_PriceImportDialog> {
     String sample(List<String> items) =>
         items.take(3).join(', ') + (items.length > 3 ? ' …' : '');
     return AlertDialog(
-      title: const Text('Katalogpreise importieren'),
+      title: Text(tr(context, 'Katalogpreise importieren')),
       content: SizedBox(
         width: 480,
         child: SingleChildScrollView(
@@ -450,16 +458,14 @@ class _PriceImportDialogState extends State<_PriceImportDialog> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Pro Zeile Artikelnummer und Preis in ${widget.currency} '
-                'inkl. MwSt, z.B. zwei Spalten aus Excel kopiert. Die Preise '
-                'gelten sofort auf allen Geräten.',
+                '${tr(context, 'Pro Zeile Artikelnummer und Preis inkl. MwSt, z.B. zwei Spalten aus Excel kopiert. Die Preise gelten sofort auf allen Geräten.')} (${widget.currency})',
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _text,
                 minLines: 6,
                 maxLines: 12,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   border: OutlineInputBorder(),
                   hintText: 'OXV8-30\t24.90\nRF-M09;19.90',
                 ),
@@ -468,23 +474,26 @@ class _PriceImportDialogState extends State<_PriceImportDialog> {
               ),
               if (result != null) ...[
                 const SizedBox(height: 12),
-                Text('${result.prices.length} Preise erkannt'),
+                Text(
+                  trCount(
+                    context,
+                    '{count} Preise erkannt',
+                    result.prices.length,
+                  ),
+                ),
                 if (result.unknownSkus.isNotEmpty)
                   Text(
-                    '${result.unknownSkus.length} unbekannte Artikelnummern '
-                    'werden ignoriert: ${sample(result.unknownSkus)}',
+                    '${trCount(context, '{count} unbekannte Artikelnummern werden ignoriert', result.unknownSkus.length)}: ${sample(result.unknownSkus)}',
                     style: TextStyle(color: error),
                   ),
                 if (result.sharedNumbers.isNotEmpty)
                   Text(
-                    'Mehrere Produkte haben dieselbe Bestellnummer, bitte die '
-                    'MS-Nummer verwenden: ${sample(result.sharedNumbers)}',
+                    '${tr(context, 'Mehrere Produkte haben dieselbe Bestellnummer, bitte die MS-Nummer verwenden')}: ${sample(result.sharedNumbers)}',
                     style: TextStyle(color: error),
                   ),
                 if (result.invalidLines.isNotEmpty)
                   Text(
-                    '${result.invalidLines.length} Zeilen ohne Preis werden '
-                    'ignoriert: ${sample(result.invalidLines)}',
+                    '${trCount(context, '{count} Zeilen ohne Preis werden ignoriert', result.invalidLines.length)}: ${sample(result.invalidLines)}',
                     style: TextStyle(color: error),
                   ),
               ],
@@ -495,7 +504,7 @@ class _PriceImportDialogState extends State<_PriceImportDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Abbrechen'),
+          child: Text(tr(context, 'Abbrechen')),
         ),
         FilledButton(
           onPressed: result == null || result.prices.isEmpty
@@ -503,8 +512,12 @@ class _PriceImportDialogState extends State<_PriceImportDialog> {
               : () => Navigator.of(context).pop(result.prices),
           child: Text(
             result == null || result.prices.isEmpty
-                ? 'Importieren'
-                : '${result.prices.length} Preise importieren',
+                ? tr(context, 'Importieren')
+                : trCount(
+                    context,
+                    '{count} Preise importieren',
+                    result.prices.length,
+                  ),
           ),
         ),
       ],

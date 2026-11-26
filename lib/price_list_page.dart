@@ -44,7 +44,9 @@ class PriceListPage extends StatelessWidget {
       await write();
       return true;
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(cloudError(e))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(tr(context, cloudError(e)))),
+      );
       return false;
     }
   }
@@ -71,13 +73,16 @@ class PriceListPage extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.only(bottom: 100),
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(
-                'Häufige Reparaturen mit Arbeitszeit und Ersatzteil. '
-                'Die Arbeitszeiten sind Richtwerte – an die eigene Werkstatt '
-                'anpassen und Teilepreise eintragen. Einen Eintrag antippen '
-                'zum Ändern, mit „Neuer Eintrag“ (Ctrl/Cmd+N) hinzufügen.',
+                tr(
+                  context,
+                  'Häufige Reparaturen mit Arbeitszeit und Ersatzteil. '
+                  'Die Arbeitszeiten sind Richtwerte – an die eigene Werkstatt '
+                  'anpassen und Teilepreise eintragen. Einen Eintrag antippen '
+                  'zum Ändern, mit „Neuer Eintrag“ (Ctrl/Cmd+N) hinzufügen.',
+                ),
               ),
             ),
             if (presets.isEmpty)
@@ -99,16 +104,23 @@ class PriceListPage extends StatelessWidget {
                 ),
                 confirmDismiss: (_) => confirm(
                   context,
-                  title: 'Reparatur löschen?',
-                  message: '„${presets[i].name}“ aus der Preisliste entfernen?',
-                  action: 'Löschen',
+                  title: tr(context, 'Reparatur löschen?'),
+                  message: Localizations.localeOf(context).languageCode == 'fr'
+                      ? 'Retirer « ${tr(context, presets[i].name)} » de la liste de prix ?'
+                      : '„${presets[i].name}“ aus der Preisliste entfernen?',
+                  action: tr(context, 'Löschen'),
                 ),
                 onDismissed: (_) =>
                     _guard(context, () => store.deletePreset(presets[i].id)),
                 child: ListTile(
-                  title: Text(presets[i].name),
+                  title: Text(tr(context, presets[i].name)),
                   subtitle: Text(
-                    presetSummary(presets[i], s.hourlyRateCents, s.currency),
+                    presetSummary(
+                      presets[i],
+                      s.hourlyRateCents,
+                      s.currency,
+                      context,
+                    ),
                   ),
                   trailing: const Icon(Icons.edit_outlined),
                   onTap: () => _edit(context, i),
@@ -120,7 +132,7 @@ class PriceListPage extends StatelessWidget {
     ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: () => _edit(context),
-      tooltip: 'Neuer Eintrag (Ctrl/Cmd+N)',
+      tooltip: tr(context, 'Neuer Eintrag (Ctrl/Cmd+N)'),
       icon: const Icon(Icons.add),
       label: Text(tr(context, 'Neuer Eintrag')),
     ),

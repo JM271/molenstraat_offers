@@ -83,20 +83,26 @@ class _HomePageState extends State<HomePage> {
       message:
           'Angebot ${offer.number}'
           '${offer.customerName.isEmpty ? '' : ' (${offer.customerName})'}'
-          ' wird endgültig gelöscht.'
-          '${bexio != null && bexio.isDone ? ' Die Offerte ${bexio.number} in bexio bleibt bestehen.' : ''}',
-      action: 'Löschen',
+          ' ${tr(context, 'wird endgültig gelöscht.')}'
+          '${bexio != null && bexio.isDone ? ' ${tr(context, 'Die Offerte')} ${bexio.number} ${tr(context, 'in bexio bleibt bestehen.')}' : ''}',
+      action: tr(context, 'Löschen'),
     );
     if (!ok || !mounted) return false;
     final messenger = ScaffoldMessenger.of(context);
     try {
       await store.deleteOffer(offer.id);
       messenger.showSnackBar(
-        SnackBar(content: Text('Angebot ${offer.number} gelöscht')),
+        SnackBar(
+          content: Text(
+            '${tr(context, 'Angebot')} ${offer.number} ${tr(context, 'gelöscht')}',
+          ),
+        ),
       );
       return true;
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(cloudError(e))));
+      messenger.showSnackBar(
+        SnackBar(content: Text(tr(context, cloudError(e)))),
+      );
       return false;
     }
   }
@@ -121,6 +127,7 @@ class _HomePageState extends State<HomePage> {
     appBar: AppBar(
       title: const BrandLogo(height: 26),
       actions: [
+        const LocaleMenuButton(),
         IconButton(
           tooltip: tr(context, 'Preisliste'),
           icon: const Icon(Icons.list_alt),
@@ -141,7 +148,7 @@ class _HomePageState extends State<HomePage> {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(32),
-              child: Text(cloudError(store.error!)),
+              child: Text(tr(context, cloudError(store.error!))),
             ),
           );
         }
@@ -158,7 +165,7 @@ class _HomePageState extends State<HomePage> {
                   color: Theme.of(context).colorScheme.errorContainer,
                   child: ListTile(
                     leading: const Icon(Icons.cloud_off),
-                    title: Text(cloudError(store.error!)),
+                    title: Text(tr(context, cloudError(store.error!))),
                   ),
                 ),
               ),
@@ -374,7 +381,7 @@ class _OfferCard extends StatelessWidget {
                     child: Text(
                       '${offer.number} · ${formatDate(offer.createdAt)}'
                       '${bexioNumber.isEmpty ? '' : ' · bexio $bexioNumber'}'
-                      '${expired ? ' · abgelaufen' : ''}',
+                      '${expired ? ' · ${tr(context, 'abgelaufen')}' : ''}',
                       style: Theme.of(context).textTheme.bodySmall
                           ?.copyWith(color: expired ? scheme.error : null),
                       overflow: TextOverflow.ellipsis,

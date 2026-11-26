@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_locale.dart';
+
 /// A dealer from the Molenstraat CRM app, stored in
 /// `workshops/molenstraat/crmContacts`. This app only reads them; dealers
 /// are added and edited in the CRM.
@@ -88,9 +90,9 @@ class _DealerSheetState extends State<_DealerSheet> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: TextField(
                 key: const Key('dealer-search'),
-                decoration: const InputDecoration(
-                  labelText: 'Händler suchen',
-                  hintText: 'Name, Ort oder Telefon',
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Händler suchen'),
+                  hintText: tr(context, 'Name, Ort oder Telefon'),
                   prefixIcon: Icon(Icons.search),
                 ),
                 onChanged: (value) => setState(() => _query = value),
@@ -98,7 +100,7 @@ class _DealerSheetState extends State<_DealerSheet> {
             ),
             Expanded(
               child: found.isEmpty
-                  ? const Center(child: Text('Kein Händler gefunden.'))
+                  ? Center(child: Text(tr(context, 'Kein Händler gefunden.')))
                   : ListView.builder(
                       itemCount: found.length,
                       itemBuilder: (context, i) {

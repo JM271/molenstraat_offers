@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 
+import 'app_locale.dart';
 import 'models.dart';
 import 'offer_pdf.dart';
 
@@ -32,7 +33,9 @@ class _OfferPdfPreviewPageState extends State<OfferPdfPreviewPage> {
       if (!didPop) Navigator.of(context).pop(_shared);
     },
     child: Scaffold(
-      appBar: AppBar(title: Text('Vorschau ${widget.offer.number}')),
+      appBar: AppBar(
+        title: Text('${tr(context, 'Vorschau')} ${widget.offer.number}'),
+      ),
       body: PdfPreview(
         build: (_) => buildOfferPdf(
           widget.offer,
@@ -44,13 +47,16 @@ class _OfferPdfPreviewPageState extends State<OfferPdfPreviewPage> {
         canChangeOrientation: false,
         canDebug: false,
         onShared: (_) => _shared = true,
-        onError: (_, _) => const Center(
+        onError: (_, _) => Center(
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              'Die PDF-Vorschau konnte nicht geladen werden. Im Browser '
-              'braucht sie eine Internetverbindung. „PDF teilen“ funktioniert '
-              'trotzdem.',
+              tr(
+                context,
+                'Die PDF-Vorschau konnte nicht geladen werden. Im Browser '
+                'braucht sie eine Internetverbindung. „PDF teilen“ funktioniert '
+                'trotzdem.',
+              ),
             ),
           ),
         ),

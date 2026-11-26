@@ -30,7 +30,7 @@ String cloudError(Object error) {
         'Bitte ein stärkeres Passwort wählen (mindestens 6 Zeichen).',
       'too-many-requests' =>
         'Zu viele Versuche. Bitte später erneut versuchen.',
-      _ => 'Vorgang fehlgeschlagen (${error.code}). Bitte erneut versuchen.',
+      _ => 'Vorgang fehlgeschlagen. Bitte erneut versuchen.',
     };
   }
   return 'Vorgang fehlgeschlagen. Bitte erneut versuchen.';
@@ -186,20 +186,23 @@ class _PendingPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: Text(tr(context, 'Freigabe ausstehend')),
-      actions: const [SignOutButton()],
+      actions: const [LocaleMenuButton(), SignOutButton()],
     ),
     body: ListView(
       padding: const EdgeInsets.all(24),
       children: [
         Text(user.email ?? ''),
         const SizedBox(height: 16),
-        const Text(
-          'Dein Konto ist angelegt. Ein Administrator muss dich noch in der '
-          'Inventar-App (Spoke) unter „Nutzer verwalten“ freigeben. Danach '
-          'hast du Zugriff auf Lager und Angebote.',
+        Text(
+          tr(
+            context,
+            'Dein Konto ist angelegt. Ein Administrator muss dich noch in der '
+            'Inventar-App (Spoke) unter „Nutzer verwalten“ freigeben. Danach '
+            'hast du Zugriff auf Lager und Angebote.',
+          ),
         ),
         const SizedBox(height: 16),
-        SelectableText('Benutzer-ID: ${user.uid}'),
+        SelectableText('${tr(context, 'Benutzer-ID')}: ${user.uid}'),
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
@@ -218,7 +221,7 @@ class SignOutButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    tooltip: 'Abmelden',
+    tooltip: tr(context, 'Abmelden'),
     icon: const Icon(Icons.logout),
     onPressed: () => FirebaseAuth.instance.signOut(),
   );
@@ -250,7 +253,10 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _submit({bool reset = false}) async {
     if (_busy || (!reset && !_form.currentState!.validate())) return;
     if (reset && !_email.text.contains('@')) {
-      setState(() => _error = 'Bitte zuerst deine E-Mail-Adresse eingeben.');
+      setState(
+        () =>
+            _error = tr(context, 'Bitte zuerst deine E-Mail-Adresse eingeben.'),
+      );
       return;
     }
     setState(() {
@@ -290,7 +296,10 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const BrandLogo(height: 26)),
+    appBar: AppBar(
+      title: const BrandLogo(height: 26),
+      actions: const [LocaleMenuButton()],
+    ),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -302,7 +311,7 @@ class _LoginPageState extends State<LoginPage> {
               padding: const EdgeInsets.all(24),
               children: [
                 Text(
-                  _register ? 'Konto anlegen' : 'Anmelden',
+                  tr(context, _register ? 'Konto anlegen' : 'Anmelden'),
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 8),
@@ -319,8 +328,9 @@ class _LoginPageState extends State<LoginPage> {
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
                   decoration: InputDecoration(labelText: tr(context, 'E-Mail')),
-                  validator: (v) =>
-                      v != null && v.contains('@') ? null : 'E-Mail eingeben',
+                  validator: (v) => v != null && v.contains('@')
+                      ? null
+                      : tr(context, 'E-Mail eingeben'),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -335,15 +345,16 @@ class _LoginPageState extends State<LoginPage> {
                   decoration: InputDecoration(
                     labelText: tr(context, 'Passwort'),
                   ),
-                  validator: (v) =>
-                      (v?.length ?? 0) >= 6 ? null : 'Mindestens 6 Zeichen',
+                  validator: (v) => (v?.length ?? 0) >= 6
+                      ? null
+                      : tr(context, 'Mindestens 6 Zeichen'),
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
                     child: Text(
-                      _error!,
+                      tr(context, _error!),
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.error,
                       ),
@@ -352,17 +363,17 @@ class _LoginPageState extends State<LoginPage> {
                 if (_message != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 16),
-                    child: Text(_message!),
+                    child: Text(tr(context, _message!)),
                   ),
                 const SizedBox(height: 24),
                 FilledButton(
                   onPressed: _busy ? null : _submit,
                   child: Text(
                     _busy
-                        ? 'Bitte warten …'
+                        ? tr(context, 'Bitte warten …')
                         : _register
-                        ? 'Konto anlegen'
-                        : 'Anmelden',
+                        ? tr(context, 'Konto anlegen')
+                        : tr(context, 'Anmelden'),
                   ),
                 ),
                 TextButton(
@@ -374,9 +385,12 @@ class _LoginPageState extends State<LoginPage> {
                           _message = null;
                         }),
                   child: Text(
-                    _register
-                        ? 'Bereits ein Konto? Anmelden'
-                        : 'Neues Konto anlegen',
+                    tr(
+                      context,
+                      _register
+                          ? 'Bereits ein Konto? Anmelden'
+                          : 'Neues Konto anlegen',
+                    ),
                   ),
                 ),
                 TextButton(
@@ -384,9 +398,12 @@ class _LoginPageState extends State<LoginPage> {
                   child: Text(tr(context, 'Passwort vergessen?')),
                 ),
                 if (_register)
-                  const Text(
-                    'Neue Konten brauchen die Freigabe eines Administrators '
-                    'in der Inventar-App.',
+                  Text(
+                    tr(
+                      context,
+                      'Neue Konten brauchen die Freigabe eines Administrators '
+                      'in der Inventar-App.',
+                    ),
                   ),
               ],
             ),
@@ -415,8 +432,11 @@ class _Message extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const BrandLogo(height: 26),
-      actions: [if (signedIn) const SignOutButton()],
+      actions: [const LocaleMenuButton(), if (signedIn) const SignOutButton()],
     ),
-    body: Padding(padding: const EdgeInsets.all(24), child: Text(text)),
+    body: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Text(tr(context, text)),
+    ),
   );
 }

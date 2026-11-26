@@ -11,7 +11,7 @@ final _ink = PdfColor.fromHex('#111111');
 final _grey = PdfColor.fromHex('#666666');
 
 String _pdfTr(String german, String languageCode) => languageCode == 'fr'
-    ? const {
+    ? {
             'Reparaturangebot': 'Offre de réparation',
             'Datum': 'Date',
             'Gültig bis': 'Valable jusqu’au',
@@ -38,6 +38,59 @@ String _pdfTr(String german, String languageCode) => languageCode == 'fr'
             'Auftrag erteilt (Unterschrift)': 'Commande validée (signature)',
             'Teil': 'Pièce',
             'Pauschale': 'Forfait',
+            'Platten beheben, Schlauch ersetzen':
+                'Réparer une crevaison, remplacer la chambre à air',
+            'Reifen ersetzen': 'Remplacer le pneu',
+            'Bremsbeläge ersetzen (pro Rad)':
+                'Remplacer les plaquettes de frein (par roue)',
+            'Bremsscheibe ersetzen': 'Remplacer le disque de frein',
+            'Bremse entlüften': 'Purger le frein',
+            'Kette ersetzen': 'Remplacer la chaîne',
+            'Schaltung einstellen': 'Régler le dérailleur',
+            'Schaltzug ersetzen': 'Remplacer le câble de dérailleur',
+            'Speiche ersetzen': 'Remplacer un rayon',
+            'Laufrad zentrieren': 'Centrer la roue',
+            'Licht reparieren': 'Réparer l’éclairage',
+            'Elektrik-/Akku-Diagnose': 'Diagnostic électrique / batterie',
+            'Service komplett': 'Service complet',
+            'Kleine Reparatur': 'Petite réparation',
+            'Mittlere Reparatur': 'Réparation moyenne',
+            'Grosse Reparatur': 'Grande réparation',
+            'Umfangreiche Reparatur': 'Réparation importante',
+            'Fatbike-Schlauch': 'Chambre à air de fatbike',
+            'Fatbike-Reifen': 'Pneu de fatbike',
+            'Bremsbeläge (Paar)': 'Plaquettes de frein (paire)',
+            'Kette': 'Chaîne',
+            'Schaltzug': 'Câble de dérailleur',
+            'Speiche': 'Rayon',
+            'Dieses Angebot basiert auf einer Sichtprüfung. Zeigen sich bei der Reparatur weitere Schäden, melden wir uns vor zusätzlichen Arbeiten.': 'Cette offre se base sur une inspection visuelle. Si d’autres dommages sont constatés pendant la réparation, nous vous contacterons avant tout travail supplémentaire.',
+            'Platten beheben, Schlauch ersetzen':
+                'Réparer une crevaison, remplacer la chambre à air',
+            'Reifen ersetzen': 'Remplacer le pneu',
+            'Bremsbeläge ersetzen (pro Rad)':
+                'Remplacer les plaquettes de frein (par roue)',
+            'Bremsscheibe ersetzen': 'Remplacer le disque de frein',
+            'Bremse entlüften': 'Purger le frein',
+            'Kette ersetzen': 'Remplacer la chaîne',
+            'Schaltung einstellen': 'Régler le dérailleur',
+            'Schaltzug ersetzen': 'Remplacer le câble de dérailleur',
+            'Speiche ersetzen': 'Remplacer un rayon',
+            'Laufrad zentrieren': 'Centrer la roue',
+            'Licht reparieren': 'Réparer l’éclairage',
+            'Elektrik-/Akku-Diagnose': 'Diagnostic électrique / batterie',
+            'Service komplett': 'Service complet',
+            'Kleine Reparatur': 'Petite réparation',
+            'Mittlere Reparatur': 'Réparation moyenne',
+            'Grosse Reparatur': 'Grande réparation',
+            'Umfangreiche Reparatur': 'Réparation importante',
+            'Fatbike-Schlauch': 'Chambre à air de fatbike',
+            'Fatbike-Reifen': 'Pneu de fatbike',
+            'Bremsbeläge (Paar)': 'Plaquettes de frein (paire)',
+            'Bremsscheibe': 'Disque de frein',
+            'Kette': 'Chaîne',
+            'Schaltzug': 'Câble de dérailleur',
+            'Speiche': 'Rayon',
+            'Dieses Angebot basiert auf einer Sichtprüfung. Zeigen sich bei der Reparatur weitere Schäden, melden wir uns vor zusätzlichen Arbeiten.': 'Cette offre se base sur une inspection visuelle. Si d’autres dommages sont constatés pendant la réparation, nous vous contacterons avant tout travail supplémentaire.',
           }[german] ??
           german
     : german;
@@ -77,7 +130,8 @@ String offerText(
   }
   b.writeln();
   for (final line in offer.lines) {
-    final price = '${formatLineQuantity(line)} × ${money(line.unitPriceCents)}';
+    final price =
+        '${formatLineQuantity(line, languageCode: languageCode)} × ${money(line.unitPriceCents)}';
     b.writeln(
       '- ${line.description}'
       '${line.sku.isEmpty ? '' : ' (Art.-Nr. ${line.sku})'}: '
@@ -85,7 +139,7 @@ String offerText(
           ? '$price, ${_pdfTr('gratis', languageCode)}'
           : line.hasDiscount
           ? '$price = ${money(line.grossCents)}, '
-                '${formatLineDiscount(line)} = ${money(line.totalCents)}'
+                '${formatLineDiscount(line, languageCode: languageCode)} = ${money(line.totalCents)}'
           : '$price = ${money(line.totalCents)}'}',
     );
   }
@@ -96,7 +150,7 @@ String offerText(
         '${_pdfTr('Summe Positionen', languageCode)}: ${money(totals.itemsCents)}',
       )
       ..writeln(
-        '${formatOfferDiscount(discount)}: ${money(-totals.discountCents)}',
+        '${formatOfferDiscount(discount, languageCode: languageCode)}: ${money(-totals.discountCents)}',
       );
   }
   if (totals.vatRate > 0 && !totals.pricesIncludeVat) {
@@ -122,7 +176,7 @@ String offerText(
   if (settings.footer.isNotEmpty) {
     b
       ..writeln()
-      ..writeln(settings.footer);
+      ..writeln(_pdfTr(settings.footer, languageCode));
   }
   return b.toString().trimRight();
 }
@@ -314,9 +368,9 @@ Future<Uint8List> buildOfferPdf(
                 '${i + 1}',
                 '${_pdfTr(offer.lines[i].kind.label, languageCode)}: ${offer.lines[i].description}'
                     '${offer.lines[i].sku.isEmpty ? '' : '\nArt.-Nr. ${offer.lines[i].sku}'}'
-                    '${offer.lines[i].hasDiscount && !offer.lines[i].isFree ? '\n${formatLineDiscount(offer.lines[i])} '
+                    '${offer.lines[i].hasDiscount && !offer.lines[i].isFree ? '\n${formatLineDiscount(offer.lines[i], languageCode: languageCode)} '
                               '(${money(-offer.lines[i].discountCents)})' : ''}',
-                formatLineQuantity(offer.lines[i]),
+                formatLineQuantity(offer.lines[i], languageCode: languageCode),
                 money(offer.lines[i].unitPriceCents),
                 offer.lines[i].isFree
                     ? _pdfTr('Gratis', languageCode)
@@ -361,7 +415,10 @@ Future<Uint8List> buildOfferPdf(
             money(totals.itemsCents),
           ),
         if (offer.discount case final discount? when totals.discountCents > 0)
-          sumRow(formatOfferDiscount(discount), money(-totals.discountCents)),
+          sumRow(
+            formatOfferDiscount(discount, languageCode: languageCode),
+            money(-totals.discountCents),
+          ),
         if (totals.vatRate > 0 && !totals.pricesIncludeVat) ...[
           sumRow(
             _pdfTr('Zwischensumme', languageCode),
@@ -390,7 +447,7 @@ Future<Uint8List> buildOfferPdf(
         if (settings.footer.trim().isNotEmpty) ...[
           pw.SizedBox(height: 16),
           pw.Text(
-            settings.footer,
+            _pdfTr(settings.footer, languageCode),
             style: pw.TextStyle(fontSize: 9, color: _grey),
           ),
         ],

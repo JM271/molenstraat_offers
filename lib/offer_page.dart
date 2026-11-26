@@ -92,7 +92,8 @@ class _OfferPageState extends State<OfferPage> {
     ..notes = _notes.text.trim();
 
   void _snack(String text) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(tr(context, text))));
 
   /// Saves to the shared database. Returns false (and says why) on failure.
   Future<bool> _save({bool close = true}) async {
@@ -115,13 +116,15 @@ class _OfferPageState extends State<OfferPage> {
       setState(() => _dirty = false);
       if (renumbered) {
         messenger.showSnackBar(
-          SnackBar(content: Text('Gespeichert als ${saved.number}')),
+          SnackBar(
+            content: Text('${tr(context, 'Gespeichert als')} ${saved.number}'),
+          ),
         );
       }
       if (close) Navigator.of(context).pop();
       return true;
     } catch (e) {
-      if (mounted) _snack(cloudError(e));
+      if (mounted) _snack(tr(context, cloudError(e)));
       return false;
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -158,7 +161,14 @@ class _OfferPageState extends State<OfferPage> {
     if (presets == null || presets.isEmpty) return;
     _change(() {
       for (final p in presets) {
-        _offer.lines.addAll(p.toLines(_settings.hourlyRateCents));
+        _offer.lines.addAll(
+          p
+              .toLines(_settings.hourlyRateCents)
+              .map(
+                (line) =>
+                    line.copyWith(description: tr(context, line.description)),
+              ),
+        );
       }
     });
   }
@@ -179,7 +189,7 @@ class _OfferPageState extends State<OfferPage> {
       isNew: true,
       priceNote: store.priceFor(product) > 0
           ? null
-          : 'Nicht in der Produktliste, bitte Preis eintragen',
+          : tr(context, 'Nicht in der Produktliste, bitte Preis eintragen'),
       line: OfferLine(
         kind: LineKind.part,
         description: product.name,
@@ -232,12 +242,16 @@ class _OfferPageState extends State<OfferPage> {
       );
       if (saved != null) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('PDF gespeichert')),
+          SnackBar(content: Text(tr(context, 'PDF gespeichert'))),
         );
       }
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('PDF konnte nicht gespeichert werden: $e')),
+        SnackBar(
+          content: Text(
+            '${tr(context, 'PDF konnte nicht gespeichert werden')}: $e',
+          ),
+        ),
       );
     }
   }
@@ -293,24 +307,26 @@ class _OfferPageState extends State<OfferPage> {
           ),
         );
         if (mounted) {
-          ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('Text kopiert')));
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(tr(context, 'Text kopiert'))));
         }
       case _Action.bexio:
         await _transferToBexio(offer);
       case _Action.delete:
         final ok = await confirm(
           context,
-          title: 'Angebot löschen?',
-          message: 'Angebot ${offer.number} wird endgültig gelöscht.',
-          action: 'Löschen',
+          title: tr(context, 'Angebot löschen?'),
+          message:
+              '${tr(context, 'Angebot')} ${offer.number} ${tr(context, 'wird endgültig gelöscht.')}',
+          action: tr(context, 'Löschen'),
         );
         if (!ok) return;
         try {
           await widget.store.deleteOffer(offer.id);
           if (mounted) Navigator.of(context).pop();
         } catch (e) {
-          if (mounted) _snack(cloudError(e));
+          if (mounted) _snack(tr(context, cloudError(e)));
         }
     }
   }
@@ -323,7 +339,8 @@ class _OfferPageState extends State<OfferPage> {
     final link = _bexio;
     if (link != null && link.isDone) {
       await Clipboard.setData(ClipboardData(text: link.number));
-      if (mounted) _snack('bexio-Nr. ${link.number} kopiert');
+      if (mounted)
+        _snack('${tr(context, 'bexio-Nr. kopiert')}: ${link.number}');
       return;
     }
     if (offer.customerName.isEmpty) {
@@ -336,13 +353,13 @@ class _OfferPageState extends State<OfferPage> {
     }
     final ok = await confirm(
       context,
-      title: 'In bexio anlegen?',
-      message:
-          'Angebot ${offer.number} wird in bexio als Offerte angelegt. '
-          'Der Kunde wird über E-Mail oder Telefon in bexio gesucht und '
-          'sonst neu erfasst. Spätere Änderungen hier werden nicht '
-          'übertragen.',
-      action: 'Anlegen',
+      title: tr(context, 'In bexio anlegen?'),
+      message: trParams(
+        context,
+        'Angebot {number} wird in bexio als Offerte angelegt. Der Kunde wird über E-Mail oder Telefon in bexio gesucht und sonst neu erfasst. Spätere Änderungen hier werden nicht übertragen.',
+        {'number': offer.number},
+      ),
+      action: tr(context, 'Anlegen'),
     );
     if (!ok || !mounted) return;
     setState(() => _transferring = true);
@@ -353,14 +370,19 @@ class _OfferPageState extends State<OfferPage> {
       _snack(
         [
           result.existing
-              ? 'Bereits in bexio als ${result.number}'
-              : 'In bexio angelegt als ${result.number}',
+              ? '${tr(context, 'Bereits in bexio als')} ${result.number}'
+              : '${tr(context, 'In bexio angelegt als')} ${result.number}',
           if (missing == 1)
-            '1 Teil ist in bexio kein Artikel und wurde als freie '
-                'Position übertragen',
+            tr(
+              context,
+              '1 Teil ist in bexio kein Artikel und wurde als freie Position übertragen',
+            ),
           if (missing > 1)
-            '$missing Teile sind in bexio keine Artikel und wurden als '
-                'freie Positionen übertragen',
+            trCount(
+              context,
+              '{count} Teile sind in bexio keine Artikel und wurden als freie Positionen übertragen',
+              missing,
+            ),
         ].join('. '),
       );
     } catch (e) {
@@ -375,11 +397,12 @@ class _OfferPageState extends State<OfferPage> {
     if (_offer.status != OfferStatus.draft || !mounted) return;
     final markSent = await confirm(
       context,
-      title: 'Als gesendet markieren?',
-      message:
-          'Angebot ${_offer.number} wurde geteilt. Status auf '
-          '„Gesendet“ setzen?',
-      action: 'Gesendet',
+      title: tr(context, 'Als gesendet markieren?'),
+      message: tr(
+        context,
+        'Angebot wurde geteilt. Status auf „Gesendet“ setzen?',
+      ),
+      action: tr(context, 'Gesendet'),
     );
     if (!markSent) return;
     _change(() => _offer.status = OfferStatus.sent);
@@ -399,9 +422,9 @@ class _OfferPageState extends State<OfferPage> {
         if (didPop) return;
         final discard = await confirm(
           context,
-          title: 'Änderungen verwerfen?',
-          message: 'Das Angebot hat ungespeicherte Änderungen.',
-          action: 'Verwerfen',
+          title: tr(context, 'Änderungen verwerfen?'),
+          message: tr(context, 'Das Angebot hat ungespeicherte Änderungen.'),
+          action: tr(context, 'Verwerfen'),
         );
         if (discard && context.mounted) {
           setState(() => _dirty = false);
@@ -420,39 +443,39 @@ class _OfferPageState extends State<OfferPage> {
             PopupMenuButton<_Action>(
               onSelected: _onAction,
               itemBuilder: (_) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _Action.preview,
                   child: ListTile(
                     leading: Icon(Icons.picture_as_pdf_outlined),
-                    title: Text('PDF-Vorschau'),
+                    title: Text(tr(context, 'PDF-Vorschau')),
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _Action.share,
                   child: ListTile(
                     leading: Icon(Icons.share),
-                    title: Text('PDF teilen'),
+                    title: Text(tr(context, 'PDF teilen')),
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _Action.download,
                   child: ListTile(
                     leading: Icon(Icons.download),
-                    title: Text('PDF speichern'),
+                    title: Text(tr(context, 'PDF speichern')),
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _Action.print,
                   child: ListTile(
                     leading: Icon(Icons.print),
-                    title: Text('Drucken'),
+                    title: Text(tr(context, 'Drucken')),
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _Action.copy,
                   child: ListTile(
                     leading: Icon(Icons.copy),
-                    title: Text('Als Text kopieren'),
+                    title: Text(tr(context, 'Als Text kopieren')),
                   ),
                 ),
                 PopupMenuItem(
@@ -462,17 +485,17 @@ class _OfferPageState extends State<OfferPage> {
                     leading: const Icon(Icons.cloud_upload_outlined),
                     title: Text(
                       _bexio?.isDone ?? false
-                          ? 'bexio-Nr. kopieren'
-                          : 'In bexio anlegen',
+                          ? tr(context, 'bexio-Nr. kopieren')
+                          : tr(context, 'In bexio anlegen'),
                     ),
                   ),
                 ),
                 if (!_isNew)
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: _Action.delete,
                     child: ListTile(
                       leading: Icon(Icons.delete_outline),
-                      title: Text('Löschen'),
+                      title: Text(tr(context, 'Löschen')),
                     ),
                   ),
               ],
@@ -611,12 +634,15 @@ class _OfferPageState extends State<OfferPage> {
               title: tr(context, 'Positionen'),
               children: [
                 if (_offer.lines.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.symmetric(vertical: 8),
                     child: Text(
-                      'Noch keine Positionen. Reparaturen aus der Preisliste '
-                      'oder Teile aus dem Katalog wählen, oder Teile und '
-                      'Arbeit einzeln erfassen.',
+                      tr(
+                        context,
+                        'Noch keine Positionen. Reparaturen aus der Preisliste '
+                        'oder Teile aus dem Katalog wählen, oder Teile und '
+                        'Arbeit einzeln erfassen.',
+                      ),
                     ),
                   ),
                 for (var i = 0; i < _offer.lines.length; i++)
@@ -671,18 +697,26 @@ class _OfferPageState extends State<OfferPage> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       missingPrices == 1
-                          ? '1 Position hat noch keinen Preis.'
-                          : '$missingPrices Positionen haben noch keinen Preis.',
+                          ? tr(context, '1 Position hat noch keinen Preis.')
+                          : trCount(
+                              context,
+                              '{count} Positionen haben noch keinen Preis.',
+                              missingPrices,
+                            ),
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ),
-                _SumRow('Material', money(totals.partsCents)),
-                _SumRow('Arbeit', money(totals.labourCents)),
+                _SumRow(tr(context, 'Material'), money(totals.partsCents)),
+                _SumRow(tr(context, 'Arbeit'), money(totals.labourCents)),
                 if (_offer.discount case final discount?)
                   InkWell(
                     onTap: _editDiscount,
                     child: _SumRow(
-                      formatOfferDiscount(discount),
+                      formatOfferDiscount(
+                        discount,
+                        languageCode: Localizations.localeOf(context)
+                            .languageCode,
+                      ),
                       money(-totals.discountCents),
                     ),
                   )
@@ -697,14 +731,18 @@ class _OfferPageState extends State<OfferPage> {
                   ),
                 if (totals.vatRate > 0 && !totals.pricesIncludeVat)
                   _SumRow(
-                    'MwSt ${formatVatRate(totals.vatRate)}%',
+                    '${tr(context, 'MwSt')} ${formatVatRate(totals.vatRate)}%',
                     money(totals.vatCents),
                   ),
                 const Divider(),
-                _SumRow('Total', money(totals.totalCents), bold: true),
+                _SumRow(
+                  tr(context, 'Total'),
+                  money(totals.totalCents),
+                  bold: true,
+                ),
                 if (totals.vatRate > 0 && totals.pricesIncludeVat)
                   _SumRow(
-                    'inkl. ${formatVatRate(totals.vatRate)}% MwSt',
+                    '${tr(context, 'inkl.')} ${formatVatRate(totals.vatRate)}% ${tr(context, 'MwSt')}',
                     money(totals.vatCents),
                   ),
               ],
@@ -717,8 +755,11 @@ class _OfferPageState extends State<OfferPage> {
                   minLines: 2,
                   maxLines: 6,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'z.B. Teile bestellt, Lieferzeit ca. 1 Woche',
+                  decoration: InputDecoration(
+                    hintText: tr(
+                      context,
+                      'z.B. Teile bestellt, Lieferzeit ca. 1 Woche',
+                    ),
                   ),
                 ),
               ],
@@ -788,16 +829,21 @@ class _LineTile extends StatelessWidget {
         LineKind.flat => Icons.sell_outlined,
         LineKind.part => Icons.settings_outlined,
       }),
-      title: Text(line.description),
+      title: Text(tr(context, line.description)),
       subtitle: Text(
         [
-          if (line.sku.isNotEmpty) 'Art.-Nr. ${line.sku}',
+          if (line.sku.isNotEmpty) '${tr(context, 'Art.-Nr.')} ${line.sku}',
           if (stock != null)
-            stockLabel(stock) + (shortage ? ' (zu wenig)' : ''),
+            stockLabel(stock, context) +
+                (shortage ? ' (${tr(context, 'zu wenig')})' : ''),
           line.missingPrice
-              ? '${formatLineQuantity(line)} · Preis fehlt'
-              : '${formatLineQuantity(line)} × ${formatMoney(line.unitPriceCents, currency)}',
-          if (line.hasDiscount && !line.missingPrice) formatLineDiscount(line),
+              ? '${formatLineQuantity(line, languageCode: Localizations.localeOf(context).languageCode)} · ${tr(context, 'Preis fehlt')}'
+              : '${formatLineQuantity(line, languageCode: Localizations.localeOf(context).languageCode)} × ${formatMoney(line.unitPriceCents, currency)}',
+          if (line.hasDiscount && !line.missingPrice)
+            formatLineDiscount(
+              line,
+              languageCode: Localizations.localeOf(context).languageCode,
+            ),
         ].join(' · '),
         style: line.missingPrice || shortage ? TextStyle(color: error) : null,
       ),
@@ -806,11 +852,11 @@ class _LineTile extends StatelessWidget {
         children: [
           Text(
             line.isFree && !line.missingPrice
-                ? 'Gratis'
+                ? tr(context, 'Gratis')
                 : formatMoney(line.totalCents, currency),
           ),
           IconButton(
-            tooltip: 'Position entfernen',
+            tooltip: tr(context, 'Position entfernen'),
             icon: const Icon(Icons.close),
             onPressed: onDelete,
           ),
@@ -877,13 +923,13 @@ class _BexioStatus extends StatelessWidget {
     final theme = Theme.of(context);
     final link = this.link;
     if (transferring || (link?.isPending ?? false)) {
-      return const ListTile(
+      return ListTile(
         contentPadding: EdgeInsets.zero,
         leading: SizedBox.square(
           dimension: 20,
           child: CircularProgressIndicator(strokeWidth: 2),
         ),
-        title: Text('Wird an bexio übertragen …'),
+        title: Text(tr(context, 'Wird an bexio übertragen …')),
       );
     }
     if (link == null) return const SizedBox.shrink();
@@ -892,11 +938,11 @@ class _BexioStatus extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: const Icon(Icons.cloud_done_outlined),
         title: Text('bexio ${link.number}'),
-        subtitle: const Text(
-          'Änderungen hier werden nicht nach bexio übertragen.',
+        subtitle: Text(
+          tr(context, 'Änderungen hier werden nicht nach bexio übertragen.'),
         ),
         trailing: IconButton(
-          tooltip: 'bexio-Nr. kopieren',
+          tooltip: tr(context, 'bexio-Nr. kopieren'),
           icon: const Icon(Icons.copy, size: 20),
           onPressed: onTransfer,
         ),
@@ -905,9 +951,12 @@ class _BexioStatus extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       leading: Icon(Icons.cloud_off_outlined, color: theme.colorScheme.error),
-      title: const Text('bexio-Übertragung fehlgeschlagen'),
+      title: Text(tr(context, 'bexio-Übertragung fehlgeschlagen')),
       subtitle: Text(link.error),
-      trailing: TextButton(onPressed: onTransfer, child: const Text('Erneut')),
+      trailing: TextButton(
+        onPressed: onTransfer,
+        child: Text(tr(context, 'Erneut')),
+      ),
     );
   }
 }

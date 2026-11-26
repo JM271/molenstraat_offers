@@ -50,22 +50,28 @@ String formatQuantity(double value) {
       .replaceFirst(RegExp(r'\.$'), '');
 }
 
-String formatLineQuantity(OfferLine line) => switch (line.kind) {
-  LineKind.labour => formatLabour(line.quantity),
+String formatLineQuantity(
+  OfferLine line, {
+  String languageCode = 'de',
+}) => switch (line.kind) {
+  LineKind.labour => formatLabour(line.quantity, languageCode: languageCode),
   LineKind.flat => formatQuantity(line.quantity),
-  LineKind.part => '${formatQuantity(line.quantity)} Stk.',
+  LineKind.part =>
+    '${formatQuantity(line.quantity)} ${languageCode == 'fr' ? 'pcs' : 'Stk.'}',
 };
 
 /// Labour time for display: `20 Min.`, `2 Std.`, `1.5 Std.` or `1:20 Std.`.
 /// Avoids showing rounded decimals such as 0.33 h that do not multiply out.
-String formatLabour(double hours) {
+String formatLabour(double hours, {String languageCode = 'de'}) {
+  final minuteLabel = languageCode == 'fr' ? 'min' : 'Min.';
+  final hourLabel = languageCode == 'fr' ? 'h' : 'Std.';
   final minutes = (hours * 60).round();
   if ((hours * 60 - minutes).abs() > 0.01) {
-    return '${formatQuantity(hours)} Std.';
+    return '${formatQuantity(hours)} $hourLabel';
   }
-  if (minutes < 60) return '$minutes Min.';
-  if (minutes % 15 == 0) return '${formatQuantity(minutes / 60)} Std.';
-  return '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} Std.';
+  if (minutes < 60) return '$minutes $minuteLabel';
+  if (minutes % 15 == 0) return '${formatQuantity(minutes / 60)} $hourLabel';
+  return '${minutes ~/ 60}:${(minutes % 60).toString().padLeft(2, '0')} $hourLabel';
 }
 
 String formatDate(DateTime date) {
@@ -77,11 +83,21 @@ String formatVatRate(double rate) =>
     rate == rate.roundToDouble() ? rate.toInt().toString() : rate.toString();
 
 /// A line discount: `Gratis` for 100 %, otherwise `Rabatt 10 %`.
-String formatLineDiscount(OfferLine line) =>
-    line.isFree ? 'Gratis' : 'Rabatt ${formatQuantity(line.discountPercent)} %';
+String formatLineDiscount(OfferLine line, {String languageCode = 'de'}) =>
+    line.isFree
+    ? (languageCode == 'fr' ? 'Offert' : 'Gratis')
+    : '${languageCode == 'fr' ? 'Remise' : 'Rabatt'} ${formatQuantity(line.discountPercent)} %';
 
 /// Label of the discount on the whole offer, with the percentage if it has
 /// one: `Rabatt 10 %`, `Rabatt beim Kauf eines Fatbikes`.
-String formatOfferDiscount(OfferDiscount discount) => discount.isPercent
-    ? '${discount.label} ${formatQuantity(discount.percent)} %'
-    : discount.label;
+String formatOfferDiscount(
+  OfferDiscount discount, {
+  String languageCode = 'de',
+}) {
+  final label = languageCode == 'fr' && discount.label == 'Rabatt'
+      ? 'Remise'
+      : discount.label;
+  return discount.isPercent
+      ? '$label ${formatQuantity(discount.percent)} %'
+      : label;
+}

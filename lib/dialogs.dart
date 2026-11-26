@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'app_locale.dart';
+
 import 'package:flutter/services.dart';
 
 import 'format.dart';
@@ -19,13 +22,31 @@ double? parsePercent(String input) {
   return value;
 }
 
-String? validatePercent(String? value) =>
-    parsePercent(value ?? '') == null ? 'Prozent von 0 bis 100' : null;
+String? validatePercent(String? value, {BuildContext? context}) =>
+    parsePercent(value ?? '') == null
+    ? context == null
+          ? 'Prozent von 0 bis 100'
+          : tr(context, 'Prozent von 0 bis 100')
+    : null;
 
-String? validateMoney(String? value, {bool required = false}) {
+String? validateMoney(
+  String? value, {
+  bool required = false,
+  BuildContext? context,
+}) {
   final text = value?.trim() ?? '';
-  if (text.isEmpty) return required ? 'Betrag eingeben' : null;
-  return parseMoney(text) == null ? 'Ungültiger Betrag, z.B. 24.90' : null;
+  if (text.isEmpty) {
+    return required
+        ? context == null
+              ? 'Betrag eingeben'
+              : tr(context, 'Betrag eingeben')
+        : null;
+  }
+  return parseMoney(text) == null
+      ? context == null
+            ? 'Ungültiger Betrag, z.B. 24.90'
+            : tr(context, 'Ungültiger Betrag, z.B. 24.90')
+      : null;
 }
 
 /// Edits or creates an offer line. Returns null when cancelled.
@@ -146,7 +167,9 @@ class _LineDialogState extends State<_LineDialog> {
     final labour = _kind == LineKind.labour;
     final flat = _kind == LineKind.flat;
     return AlertDialog(
-      title: Text(widget.isNew ? 'Position hinzufügen' : 'Position'),
+      title: Text(
+        tr(context, widget.isNew ? 'Position hinzufügen' : 'Position'),
+      ),
       content: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -157,7 +180,10 @@ class _LineDialogState extends State<_LineDialog> {
                 showSelectedIcon: false,
                 segments: [
                   for (final kind in LineKind.values)
-                    ButtonSegment(value: kind, label: Text(kind.label)),
+                    ButtonSegment(
+                      value: kind,
+                      label: Text(tr(context, kind.label)),
+                    ),
                 ],
                 selected: {_kind},
                 onSelectionChanged: (s) => _setKind(s.first),
@@ -170,18 +196,19 @@ class _LineDialogState extends State<_LineDialog> {
                 minLines: 1,
                 maxLines: 3,
                 decoration: InputDecoration(
-                  labelText: 'Beschreibung',
+                  labelText: tr(context, 'Beschreibung'),
                   hintText: switch (_kind) {
-                    LineKind.labour => 'z.B. Bremse entlüften',
-                    LineKind.flat => 'z.B. Kleine Reparatur',
-                    LineKind.part => 'z.B. Kette',
+                    LineKind.labour => tr(context, 'z.B. Bremse entlüften'),
+                    LineKind.flat => tr(context, 'z.B. Kleine Reparatur'),
+                    LineKind.part => tr(context, 'z.B. Kette'),
                   },
                   helperText: _kind == LineKind.part && _sku.isNotEmpty
-                      ? 'Art.-Nr. $_sku'
+                      ? '${tr(context, 'Art.-Nr.')} $_sku'
                       : null,
                 ),
-                validator: (v) =>
-                    (v ?? '').trim().isEmpty ? 'Beschreibung eingeben' : null,
+                validator: (v) => (v ?? '').trim().isEmpty
+                    ? tr(context, 'Beschreibung eingeben')
+                    : null,
               ),
               TextFormField(
                 controller: _quantity,
@@ -190,20 +217,20 @@ class _LineDialogState extends State<_LineDialog> {
                     : const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: labour
-                      ? 'Arbeitszeit (Minuten)'
+                      ? tr(context, 'Arbeitszeit (Minuten)')
                       : flat
-                      ? 'Anzahl'
-                      : 'Menge',
+                      ? tr(context, 'Anzahl')
+                      : tr(context, 'Menge'),
                 ),
                 validator: (v) {
                   if (!labour) {
                     return parseQuantity(v ?? '') == null
-                        ? 'Zahl grösser 0'
+                        ? tr(context, 'Zahl grösser 0')
                         : null;
                   }
                   final minutes = int.tryParse((v ?? '').trim());
                   return minutes == null || minutes <= 0
-                      ? 'Ganze Minuten grösser 0'
+                      ? tr(context, 'Ganze Minuten grösser 0')
                       : null;
                 },
               ),
@@ -214,16 +241,16 @@ class _LineDialogState extends State<_LineDialog> {
                 ),
                 decoration: InputDecoration(
                   labelText: labour
-                      ? 'Stundensatz (${widget.currency})'
+                      ? '${tr(context, 'Stundensatz')} (${widget.currency})'
                       : flat
-                      ? 'Pauschalpreis (${widget.currency})'
-                      : 'Stückpreis (${widget.currency})',
+                      ? '${tr(context, 'Pauschalpreis')} (${widget.currency})'
+                      : '${tr(context, 'Stückpreis')} (${widget.currency})',
                   helperText:
                       widget.priceNote ??
-                      'Leer lassen, wenn der Preis noch fehlt',
+                      tr(context, 'Leer lassen, wenn der Preis noch fehlt'),
                   helperMaxLines: 2,
                 ),
-                validator: validateMoney,
+                validator: (v) => validateMoney(v, context: context),
                 onFieldSubmitted: (_) => _submit(),
               ),
               Row(
@@ -235,11 +262,11 @@ class _LineDialogState extends State<_LineDialog> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Rabatt (%)',
-                        hintText: 'z.B. 10',
+                      decoration: InputDecoration(
+                        labelText: tr(context, 'Rabatt (%)'),
+                        hintText: tr(context, 'z.B. 10'),
                       ),
-                      validator: validatePercent,
+                      validator: (v) => validatePercent(v, context: context),
                       onChanged: (_) => setState(() {}),
                       onFieldSubmitted: (_) => _submit(),
                     ),
@@ -248,7 +275,7 @@ class _LineDialogState extends State<_LineDialog> {
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: FilterChip(
-                      label: const Text('Gratis'),
+                      label: Text(tr(context, 'Gratis')),
                       selected: _free,
                       onSelected: (on) =>
                           setState(() => _discount.text = on ? '100' : ''),
@@ -263,9 +290,12 @@ class _LineDialogState extends State<_LineDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Abbrechen'),
+          child: Text(tr(context, 'Abbrechen')),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Übernehmen')),
+        FilledButton(
+          onPressed: _submit,
+          child: Text(tr(context, 'Übernehmen')),
+        ),
       ],
     );
   }
@@ -327,7 +357,7 @@ class _DiscountDialogState extends State<_DiscountDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Rabatt auf das Angebot'),
+    title: Text(tr(context, 'Rabatt auf das Angebot')),
     content: Form(
       key: _form,
       child: SingleChildScrollView(
@@ -337,7 +367,7 @@ class _DiscountDialogState extends State<_DiscountDialog> {
             SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: [
-                const ButtonSegment(value: true, label: Text('Prozent')),
+                ButtonSegment(value: true, label: Text(tr(context, 'Prozent'))),
                 ButtonSegment(value: false, label: Text(widget.currency)),
               ],
               selected: {_percent},
@@ -355,27 +385,31 @@ class _DiscountDialogState extends State<_DiscountDialog> {
               ),
               decoration: InputDecoration(
                 labelText: _percent
-                    ? 'Rabatt (%)'
-                    : 'Rabatt (${widget.currency})',
-                hintText: _percent ? 'z.B. 10' : 'z.B. 50',
+                    ? tr(context, 'Rabatt (%)')
+                    : '${tr(context, 'Rabatt')} (${widget.currency})',
+                hintText: _percent
+                    ? tr(context, 'z.B. 10')
+                    : tr(context, 'z.B. 50'),
               ),
               validator: (v) {
                 if (_percent) {
                   final p = parsePercent(v ?? '');
-                  return p == null || p <= 0 ? 'Prozent von 0 bis 100' : null;
+                  return p == null || p <= 0
+                      ? tr(context, 'Prozent von 0 bis 100')
+                      : null;
                 }
                 final cents = parseMoney(v ?? '');
                 return cents == null || cents <= 0
-                    ? 'Betrag grösser 0, z.B. 50'
+                    ? tr(context, 'Betrag grösser 0, z.B. 50')
                     : null;
               },
             ),
             TextFormField(
               controller: _label,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Bezeichnung',
-                hintText: 'z.B. Rabatt beim Kauf eines Fatbikes',
+              decoration: InputDecoration(
+                labelText: tr(context, 'Bezeichnung'),
+                hintText: tr(context, 'z.B. Rabatt beim Kauf eines Fatbikes'),
               ),
               onFieldSubmitted: (_) => _submit(),
             ),
@@ -387,13 +421,13 @@ class _DiscountDialogState extends State<_DiscountDialog> {
       if (widget.discount != null)
         TextButton(
           onPressed: () => Navigator.of(context).pop(const OfferDiscount()),
-          child: const Text('Entfernen'),
+          child: Text(tr(context, 'Entfernen')),
         ),
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Abbrechen'),
+        child: Text(tr(context, 'Abbrechen')),
       ),
-      FilledButton(onPressed: _submit, child: const Text('Übernehmen')),
+      FilledButton(onPressed: _submit, child: Text(tr(context, 'Übernehmen'))),
     ],
   );
 }
@@ -415,14 +449,19 @@ Future<List<RepairPreset>?> showPresetPicker(
   ),
 );
 
-String presetSummary(RepairPreset p, int hourlyRateCents, String currency) {
+String presetSummary(
+  RepairPreset p,
+  int hourlyRateCents,
+  String currency,
+  BuildContext context,
+) {
   final parts = <String>[
     if (p.isFlat)
-      'Pauschale ${formatMoney(p.flatPriceCents, currency)}'
+      '${tr(context, 'Pauschale')} ${formatMoney(p.flatPriceCents, currency)}'
     else if (p.labourMinutes > 0)
-      '${p.labourMinutes} Min. Arbeit',
+      '${p.labourMinutes} ${Localizations.localeOf(context).languageCode == 'fr' ? 'min de main-d’œuvre' : 'Min. Arbeit'}',
     if (p.partName.isNotEmpty)
-      '${p.partName} ${p.partPriceCents > 0 ? formatMoney(p.partPriceCents, currency) : '(Preis fehlt)'}',
+      '${tr(context, p.partName)} ${p.partPriceCents > 0 ? formatMoney(p.partPriceCents, currency) : '(${tr(context, 'Preis fehlt')})'}',
   ];
   final total = p
       .toLines(hourlyRateCents)
@@ -470,9 +509,9 @@ class _PresetPickerState extends State<_PresetPicker> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Reparatur suchen',
+                hintText: tr(context, 'Reparatur suchen'),
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
@@ -481,7 +520,7 @@ class _PresetPickerState extends State<_PresetPicker> {
           ),
           Expanded(
             child: visible.isEmpty
-                ? const Center(child: Text('Keine Reparatur gefunden'))
+                ? Center(child: Text(tr(context, 'Keine Reparatur gefunden')))
                 : ListView(
                     controller: controller,
                     children: [
@@ -493,12 +532,13 @@ class _PresetPickerState extends State<_PresetPicker> {
                                 ? _selected.add(p.id)
                                 : _selected.remove(p.id),
                           ),
-                          title: Text(p.name),
+                          title: Text(tr(context, p.name)),
                           subtitle: Text(
                             presetSummary(
                               p,
                               widget.hourlyRateCents,
                               widget.currency,
+                              context,
                             ),
                           ),
                         ),
@@ -521,8 +561,12 @@ class _PresetPickerState extends State<_PresetPicker> {
                   icon: const Icon(Icons.add),
                   label: Text(
                     _selected.isEmpty
-                        ? 'Reparaturen auswählen'
-                        : '${_selected.length} hinzufügen',
+                        ? tr(context, 'Reparaturen auswählen')
+                        : trCount(
+                            context,
+                            '{count} hinzufügen',
+                            _selected.length,
+                          ),
                   ),
                 ),
               ),
@@ -627,7 +671,7 @@ class _PresetDialogState extends State<_PresetDialog> {
       },
     },
     child: AlertDialog(
-      title: Text(_isNew ? 'Neuer Eintrag' : 'Eintrag bearbeiten'),
+      title: Text(tr(context, _isNew ? 'Neuer Eintrag' : 'Eintrag bearbeiten')),
       content: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -639,9 +683,12 @@ class _PresetDialogState extends State<_PresetDialog> {
                 autofocus: true,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Reparatur'),
-                validator: (v) =>
-                    (v ?? '').trim().isEmpty ? 'Namen eingeben' : null,
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Reparatur'),
+                ),
+                validator: (v) => (v ?? '').trim().isEmpty
+                    ? tr(context, 'Namen eingeben')
+                    : null,
               ),
               TextFormField(
                 controller: _flatPrice,
@@ -650,10 +697,14 @@ class _PresetDialogState extends State<_PresetDialog> {
                 ),
                 textInputAction: TextInputAction.next,
                 decoration: InputDecoration(
-                  labelText: 'Pauschalpreis (${widget.currency})',
-                  helperText: 'Optional, ersetzt Arbeitszeit × Stundensatz',
+                  labelText:
+                      '${tr(context, 'Pauschalpreis')} (${widget.currency})',
+                  helperText: tr(
+                    context,
+                    'Optional, ersetzt Arbeitszeit × Stundensatz',
+                  ),
                 ),
-                validator: validateMoney,
+                validator: (v) => validateMoney(v, context: context),
               ),
               // Labour time only applies without a flat price.
               ValueListenableBuilder<TextEditingValue>(
@@ -666,16 +717,16 @@ class _PresetDialogState extends State<_PresetDialog> {
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
-                      labelText: 'Arbeitszeit (Minuten)',
+                      labelText: tr(context, 'Arbeitszeit (Minuten)'),
                       helperText: hasFlat
-                          ? 'Entfällt bei Pauschale'
-                          : '0 = keine Arbeitsposition',
+                          ? tr(context, 'Entfällt bei Pauschale')
+                          : tr(context, '0 = keine Arbeitsposition'),
                     ),
                     validator: (v) {
                       if (hasFlat) return null;
                       final n = int.tryParse((v ?? '').trim());
                       return n == null || n < 0
-                          ? 'Ganze Minuten eingeben'
+                          ? tr(context, 'Ganze Minuten eingeben')
                           : null;
                     },
                   );
@@ -685,8 +736,8 @@ class _PresetDialogState extends State<_PresetDialog> {
                 controller: _partName,
                 textCapitalization: TextCapitalization.sentences,
                 textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: 'Ersatzteil (optional)',
+                decoration: InputDecoration(
+                  labelText: tr(context, 'Ersatzteil (optional)'),
                 ),
               ),
               TextFormField(
@@ -696,10 +747,11 @@ class _PresetDialogState extends State<_PresetDialog> {
                 ),
                 textInputAction: TextInputAction.done,
                 decoration: InputDecoration(
-                  labelText: 'Teilepreis (${widget.currency})',
-                  helperText: 'Enter speichert',
+                  labelText:
+                      '${tr(context, 'Teilepreis')} (${widget.currency})',
+                  helperText: tr(context, 'Enter speichert'),
                 ),
-                validator: validateMoney,
+                validator: (v) => validateMoney(v, context: context),
                 onFieldSubmitted: (_) => _submit(),
               ),
             ],
@@ -709,14 +761,14 @@ class _PresetDialogState extends State<_PresetDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Abbrechen'),
+          child: Text(tr(context, 'Abbrechen')),
         ),
         if (_isNew)
           TextButton(
             onPressed: () => _submit(addAnother: true),
-            child: const Text('Speichern & neu'),
+            child: Text(tr(context, 'Speichern & neu')),
           ),
-        FilledButton(onPressed: _submit, child: const Text('Speichern')),
+        FilledButton(onPressed: _submit, child: Text(tr(context, 'Speichern'))),
       ],
     ),
   );
@@ -736,7 +788,7 @@ Future<bool> confirm(
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Abbrechen'),
+            child: Text(tr(context, 'Abbrechen')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),

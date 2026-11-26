@@ -3,9 +3,47 @@ import 'package:flutter/material.dart';
 /// App language selection shared by the MaterialApp and the settings screen.
 final ValueNotifier<Locale> appLocale = ValueNotifier(const Locale('de', 'CH'));
 
+class LocaleMenuButton extends StatelessWidget {
+  const LocaleMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    tooltip: tr(context, 'Sprache'),
+    onSelected: (value) {
+      appLocale.value = value == 'fr'
+          ? const Locale('fr')
+          : const Locale('de', 'CH');
+    },
+    itemBuilder: (_) => [
+      const PopupMenuItem(value: 'de', child: Text('Deutsch')),
+      const PopupMenuItem(value: 'fr', child: Text('Français')),
+    ],
+    icon: const Icon(Icons.language),
+  );
+}
+
 String tr(BuildContext context, String german) {
   if (Localizations.localeOf(context).languageCode != 'fr') return german;
   return _fr[german] ?? german;
+}
+
+String trCount(BuildContext context, String german, int count) =>
+    Localizations.localeOf(context).languageCode == 'fr'
+    ? (_fr[german] ?? german).replaceAll('{count}', '$count')
+    : german.replaceAll('{count}', '$count');
+
+String trParams(
+  BuildContext context,
+  String german,
+  Map<String, Object> values,
+) {
+  var result = Localizations.localeOf(context).languageCode == 'fr'
+      ? (_fr[german] ?? german)
+      : german;
+  for (final entry in values.entries) {
+    result = result.replaceAll('{${entry.key}}', '${entry.value}');
+  }
+  return result;
 }
 
 final Map<String, String> _fr = {
@@ -132,4 +170,289 @@ final Map<String, String> _fr = {
   'Name, Ort oder Telefon': 'Nom, ville ou téléphone',
   'Kein Händler gefunden.': 'Aucun revendeur trouvé.',
   'Die Preisliste ist leer.': 'La liste de prix est vide.',
+  'Die Preisliste ist leer.': 'La liste de prix est vide.',
+  'Häufige Reparaturen mit Arbeitszeit und Ersatzteil. Die Arbeitszeiten sind Richtwerte – an die eigene Werkstatt anpassen und Teilepreise eintragen. Einen Eintrag antippen zum Ändern, mit „Neuer Eintrag“ (Ctrl/Cmd+N) hinzufügen.': 'Réparations fréquentes avec temps de main-d’œuvre et pièce de rechange. Les durées sont indicatives : adaptez-les à votre atelier et saisissez les prix des pièces. Touchez un élément pour le modifier ou utilisez « Nouvel élément » (Ctrl/Cmd+N) pour en ajouter un.',
+  'Reparatur löschen?': 'Supprimer cette réparation ?',
+  'Neuer Eintrag (Ctrl/Cmd+N)': 'Nouvel élément (Ctrl/Cmd+N)',
+  'Händler suchen': 'Rechercher un revendeur',
+  'Name, Ort oder Telefon': 'Nom, ville ou téléphone',
+  'Kein Händler gefunden.': 'Aucun revendeur trouvé.',
+  'Katalog konnte nicht geladen werden': 'Impossible de charger le catalogue',
+  'Teil oder Artikelnummer suchen': 'Rechercher une pièce ou une référence',
+  'Kein Teil gefunden': 'Aucune pièce trouvée',
+  'Pro Zeile Artikelnummer und Preis inkl. MwSt, z.B. zwei Spalten aus Excel kopiert. Die Preise gelten sofort auf allen Geräten.': 'Saisissez une référence et un prix TVA comprise sur chaque ligne. Vous pouvez coller deux colonnes depuis Excel. Les prix sont immédiatement disponibles sur tous les appareils.',
+  '{count} Preise erkannt': '{count} prix détectés',
+  '{count} unbekannte Artikelnummern werden ignoriert':
+      '{count} références inconnues ignorées',
+  'Mehrere Produkte haben dieselbe Bestellnummer, bitte die MS-Nummer verwenden': 'Plusieurs produits ont le même numéro de commande. Utilisez le numéro MS',
+  '{count} Zeilen ohne Preis werden ignoriert':
+      '{count} lignes sans prix ignorées',
+  'Importieren': 'Importer',
+  '{count} Preise importieren': 'Importer {count} prix',
+  'Position': 'Élément',
+  'Position hinzufügen': 'Ajouter un élément',
+  'Beschreibung': 'Description',
+  'z.B. Bremse entlüften': 'ex. purger le frein',
+  'z.B. Kleine Reparatur': 'ex. petite réparation',
+  'z.B. Kette': 'ex. chaîne',
+  'Art.-Nr.': 'Réf.',
+  'Beschreibung eingeben': 'Saisissez une description',
+  'Arbeitszeit (Minuten)': 'Temps de main-d’œuvre (minutes)',
+  'Anzahl': 'Quantité',
+  'Menge': 'Quantité',
+  'Zahl grösser 0': 'Nombre supérieur à 0',
+  'Ganze Minuten grösser 0': 'Nombre entier de minutes supérieur à 0',
+  'Stundensatz': 'Tarif horaire',
+  'Pauschalpreis': 'Prix forfaitaire',
+  'Stückpreis': 'Prix unitaire',
+  'Leer lassen, wenn der Preis noch fehlt':
+      'Laissez vide si le prix n’est pas encore connu',
+  'Rabatt (%)': 'Remise (%)',
+  'z.B. 10': 'ex. 10',
+  'Gratis': 'Offert',
+  'Abbrechen': 'Annuler',
+  'Übernehmen': 'Valider',
+  'Rabatt auf das Angebot': 'Remise sur l’offre',
+  'Prozent': 'Pourcentage',
+  'Rabatt': 'Remise',
+  'z.B. 50': 'ex. 50',
+  'Prozent von 0 bis 100': 'Pourcentage entre 0 et 100',
+  'Betrag grösser 0, z.B. 50': 'Montant supérieur à 0, ex. 50',
+  'Bezeichnung': 'Désignation',
+  'z.B. Rabatt beim Kauf eines Fatbikes':
+      'ex. remise pour l’achat d’un fatbike',
+  'Entfernen': 'Retirer',
+  'Reparatur suchen': 'Rechercher une réparation',
+  'Keine Reparatur gefunden': 'Aucune réparation trouvée',
+  'Reparaturen auswählen': 'Sélectionner des réparations',
+  '{count} hinzufügen': 'Ajouter {count}',
+  'Neuer Eintrag': 'Nouvel élément',
+  'Eintrag bearbeiten': 'Modifier l’élément',
+  'Reparatur': 'Réparation',
+  'Namen eingeben': 'Saisissez un nom',
+  'Optional, ersetzt Arbeitszeit × Stundensatz':
+      'Facultatif, remplace le temps de travail × le tarif horaire',
+  'Entfällt bei Pauschale': 'Non applicable avec un forfait',
+  '0 = keine Arbeitsposition': '0 = aucun poste de main-d’œuvre',
+  'Ganze Minuten eingeben': 'Saisissez un nombre entier de minutes',
+  'Ersatzteil (optional)': 'Pièce de rechange (facultatif)',
+  'Teilepreis': 'Prix de la pièce',
+  'Enter speichert': 'Entrée enregistre',
+  'Speichern & neu': 'Enregistrer et ajouter',
+  'Freigabe ausstehend': 'Autorisation en attente',
+  'Benutzer-ID kopieren': 'Copier l’identifiant utilisateur',
+  'Passwort vergessen?': 'Mot de passe oublié ?',
+  'Passwort': 'Mot de passe',
+  'Konto anlegen': 'Créer un compte',
+  'Anmelden': 'Se connecter',
+  'E-Mail eingeben': 'Saisissez votre e-mail',
+  'Mindestens 6 Zeichen': 'Au moins 6 caractères',
+  'Bitte warten …': 'Veuillez patienter…',
+  'Bereits ein Konto? Anmelden': 'Vous avez déjà un compte ? Connectez-vous',
+  'Neues Konto anlegen': 'Créer un nouveau compte',
+  'Neue Konten brauchen die Freigabe eines Administrators in der Inventar-App.': 'Les nouveaux comptes doivent être approuvés par un administrateur dans l’application Inventaire.',
+  'Abmelden': 'Se déconnecter',
+  'PDF gespeichert': 'PDF enregistré',
+  'PDF konnte nicht gespeichert werden': 'Impossible d’enregistrer le PDF',
+  'Gespeichert als': 'Enregistré sous',
+  'Text kopiert': 'Texte copié',
+  'wird endgültig gelöscht.': 'sera définitivement supprimée.',
+  'Die Offerte': 'L’offre',
+  'in bexio bleibt bestehen.': 'dans bexio sera conservée.',
+  'gelöscht': 'supprimée',
+  'abgelaufen': 'expirée',
+  'Als gesendet markieren?': 'Marquer comme envoyée ?',
+  'Änderungen verwerfen?': 'Abandonner les modifications ?',
+  'Das Angebot hat ungespeicherte Änderungen.':
+      'L’offre contient des modifications non enregistrées.',
+  'Verwerfen': 'Abandonner',
+  'Anlegen': 'Créer',
+  'In bexio anlegen?': 'Créer dans bexio ?',
+  'bexio-Nr. kopieren': 'Copier le numéro bexio',
+  'In bexio anlegen': 'Créer dans bexio',
+  'Position entfernen': 'Retirer l’élément',
+  'Wird an bexio übertragen …': 'Transmission à bexio…',
+  'bexio-Übertragung fehlgeschlagen': 'Échec de la transmission à bexio',
+  'Vorschau': 'Aperçu',
+  'Gültigkeit neuer Angebote (Tage)': 'Validité des nouvelles offres (jours)',
+  'Hinweis unten im Angebot': 'Note au bas de l’offre',
+  'Strasse Nr.\nPLZ Ort': 'Rue et numéro\nCode postal et ville',
+  'Alle Preise waren schon gespeichert':
+      'Tous les prix étaient déjà enregistrés',
+  '{count} Preise gespeichert': '{count} prix enregistrés',
+  '{count} von {total} Katalogprodukten haben einen Preis. Importierte Preise gelten sofort auf allen Geräten.': '{count} produits sur {total} du catalogue ont un prix. Les prix importés sont immédiatement disponibles sur tous les appareils.',
+  'Erstellt': 'Créée le',
+  'Angebot': 'Offre',
+  'Befund / Kundenwunsch': 'Diagnostic / demande du client',
+  'z.B. Teile bestellt, Lieferzeit ca. 1 Woche':
+      'ex. pièces commandées, délai de livraison env. 1 semaine',
+  'Die PDF-Vorschau konnte nicht geladen werden. Im Browser braucht sie eine Internetverbindung. „PDF teilen“ funktioniert trotzdem.': 'Impossible de charger l’aperçu PDF. Dans le navigateur, une connexion Internet est nécessaire. « Partager le PDF » reste disponible.',
+  'Keine Berechtigung. Bitte Freigabe und Datenbankregeln prüfen.': 'Accès refusé. Vérifiez l’approbation et les règles de la base de données.',
+  'Keine Verbindung. Die Änderung wurde nicht gespeichert. Bitte erneut versuchen.': 'Aucune connexion. La modification n’a pas été enregistrée. Veuillez réessayer.',
+  'E-Mail oder Passwort ungültig.': 'Adresse e-mail ou mot de passe invalide.',
+  'Für diese E-Mail besteht bereits ein Konto.':
+      'Un compte existe déjà pour cette adresse e-mail.',
+  'Bitte ein stärkeres Passwort wählen (mindestens 6 Zeichen).':
+      'Choisissez un mot de passe plus robuste (au moins 6 caractères).',
+  'Zu viele Versuche. Bitte später erneut versuchen.':
+      'Trop de tentatives. Veuillez réessayer plus tard.',
+  'Vorgang fehlgeschlagen. Bitte erneut versuchen.':
+      'Échec de l’opération. Veuillez réessayer.',
+  'Firebase ist für diese Plattform nicht eingerichtet.':
+      'Firebase n’est pas configuré pour cette plateforme.',
+  'Vorgang fehlgeschlagen ({code}). Bitte erneut versuchen.':
+      'Échec de l’opération ({code}). Veuillez réessayer.',
+  'Platten beheben, Schlauch ersetzen':
+      'Réparer une crevaison, remplacer la chambre à air',
+  'Reifen ersetzen': 'Remplacer le pneu',
+  'Bremsbeläge ersetzen (pro Rad)':
+      'Remplacer les plaquettes de frein (par roue)',
+  'Bremsscheibe ersetzen': 'Remplacer le disque de frein',
+  'Bremse entlüften': 'Purger le frein',
+  'Kette ersetzen': 'Remplacer la chaîne',
+  'Schaltung einstellen': 'Régler le dérailleur',
+  'Schaltzug ersetzen': 'Remplacer le câble de dérailleur',
+  'Speiche ersetzen': 'Remplacer un rayon',
+  'Laufrad zentrieren': 'Centrer la roue',
+  'Licht reparieren': 'Réparer l’éclairage',
+  'Elektrik-/Akku-Diagnose': 'Diagnostic électrique / batterie',
+  'Service komplett': 'Service complet',
+  'Kleine Reparatur': 'Petite réparation',
+  'Mittlere Reparatur': 'Réparation moyenne',
+  'Grosse Reparatur': 'Grande réparation',
+  'Umfangreiche Reparatur': 'Réparation importante',
+  'Service Pauschale: inkl. Anfahrtskosten, Montage, Reparatur.':
+      'Forfait service : déplacement, montage et réparation inclus.',
+  'Fatbike-Schlauch': 'Chambre à air de fatbike',
+  'Fatbike-Reifen': 'Pneu de fatbike',
+  'Bremsbeläge (Paar)': 'Plaquettes de frein (paire)',
+  'Bremsscheibe': 'Disque de frein',
+  'Kette': 'Chaîne',
+  'Schaltzug': 'Câble de dérailleur',
+  'Speiche': 'Rayon',
+  'Preis fehlt': 'Prix manquant',
+  'Preis fehlt': 'Prix manquant',
+  '(Preis fehlt)': '(prix manquant)',
+  'Nicht im Lager': 'Pas en stock',
+  'Lager': 'Stock',
+  'Auto': 'Voiture',
+  'Spare Parts': 'Pièces détachées',
+  'Min. Arbeit': 'min de main-d’œuvre',
+  'Anzahl Tage eingeben': 'Saisissez le nombre de jours',
+  'Satz eingeben': 'Saisissez un taux',
+  'Eingegebene Preise enthalten die MwSt bereits':
+      'Les prix saisis incluent déjà la TVA',
+  'MwSt wird zu den Preisen addiert': 'La TVA sera ajoutée aux prix',
+  'Bitte zuerst deine E-Mail-Adresse eingeben.':
+      'Saisissez d’abord votre adresse e-mail.',
+  'Falls ein Konto existiert, erhältst du eine E-Mail zum Zurücksetzen.': 'Si un compte existe, vous recevrez un e-mail avec les instructions de réinitialisation.',
+  'Neue Konten brauchen die Freigabe eines Administrators in der Inventar-App.': 'Les nouveaux comptes doivent être approuvés par un administrateur dans l’application Inventaire.',
+  'Dein Konto ist angelegt. Ein Administrator muss dich noch in der Inventar-App (Spoke) unter „Nutzer verwalten“ freigeben. Danach hast du Zugriff auf Lager und Angebote.': 'Votre compte est créé. Un administrateur doit encore vous autoriser dans l’application Inventaire (Spoke), sous « Gérer les utilisateurs ». Vous aurez ensuite accès au stock et aux offres.',
+  'Benutzer-ID': 'Identifiant utilisateur',
+  'Anmeldestatus konnte nicht geladen werden. Bitte App neu starten.':
+      'Impossible de charger l’état de connexion. Redémarrez l’application.',
+  'Die App läuft auf Android, iPhone und im Browser.':
+      'L’application fonctionne sur Android, iPhone et dans le navigateur.',
+  'Angebot wurde geteilt. Status auf „Gesendet“ setzen?':
+      'L’offre a été partagée. La marquer comme envoyée ?',
+  'Alle Positionen brauchen einen Preis.': 'Chaque élément doit avoir un prix.',
+  'Bitte zuerst den Namen des Kunden eingeben.':
+      'Saisissez d’abord le nom du client.',
+  'Angebot {number} wird in bexio als Offerte angelegt. Der Kunde wird über E-Mail oder Telefon in bexio gesucht und sonst neu erfasst. Spätere Änderungen hier werden nicht übertragen.': 'L’offre {number} sera créée dans bexio. Le client sera recherché par e-mail ou téléphone, ou créé si nécessaire. Les modifications ultérieures ne seront pas transmises.',
+  'In bexio angelegt als': 'Créée dans bexio sous le numéro',
+  'Bereits in bexio als': 'Déjà dans bexio sous le numéro',
+  '1 Teil ist in bexio kein Artikel und wurde als freie Position übertragen': 'Un article n’existe pas dans bexio et a été transmis comme élément libre',
+  '{count} Teile sind in bexio keine Artikel und wurden als freie Positionen übertragen': '{count} articles n’existent pas dans bexio et ont été transmis comme éléments libres',
+  'Übertragung an bexio fehlgeschlagen.': 'Échec de la transmission à bexio.',
+  'Änderungen hier werden nicht nach bexio übertragen.':
+      'Les modifications effectuées ici ne seront pas transmises à bexio.',
+  'Gespeichert als': 'Enregistré sous',
+  'PDF speichern': 'Enregistrer le PDF',
+  'Katalogpreise importieren': 'Importer les prix du catalogue',
+  'Kategorie': 'Catégorie',
+  'Fatbikes': 'Fatbikes',
+  'Betrag eingeben': 'Saisissez un montant',
+  'Ungültiger Betrag, z.B. 24.90': 'Montant invalide, ex. 24.90',
+  'Reparaturen auswählen': 'Sélectionner des réparations',
+  'In bexio angelegt als': 'Créée dans bexio sous le numéro',
+  'Bereits in bexio als': 'Déjà dans bexio sous le numéro',
+  'In der Produktliste nicht, bitte Preis eintragen':
+      'Absent de la liste de produits, veuillez saisir un prix',
+  'Nicht in der Produktliste, bitte Preis eintragen':
+      'Absent de la liste de produits, veuillez saisir un prix',
+  'zu wenig': 'insuffisant',
+  'Kategorie': 'Catégorie',
+  'Spare Parts': 'Pièces détachées',
+  'bexio-Nr. kopiert': 'Numéro bexio copié',
+  'Übertragung an bexio fehlgeschlagen.': 'Échec de la transmission à bexio.',
+  'Die bexio-Anbindung ist noch nicht eingerichtet.':
+      'La connexion à bexio n’est pas encore configurée.',
+  'Keine Verbindung zu bexio. Bitte erneut versuchen.':
+      'Aucune connexion à bexio. Veuillez réessayer.',
+  'Keine Berechtigung.': 'Accès refusé.',
+  'Bitte zuerst den Namen des Kunden eingeben.':
+      'Saisissez d’abord le nom du client.',
+  'Alle Positionen brauchen einen Preis.': 'Chaque élément doit avoir un prix.',
+  'Angebot {number} wird in bexio als Offerte angelegt. Der Kunde wird über E-Mail oder Telefon in bexio gesucht und sonst neu erfasst. Spätere Änderungen hier werden nicht übertragen.': 'L’offre {number} sera créée dans bexio. Le client sera recherché par e-mail ou téléphone, ou créé si nécessaire. Les modifications ultérieures ne seront pas transmises.',
+  'Eingegebene Preise enthalten die MwSt bereits':
+      'Les prix saisis incluent déjà la TVA',
+  'MwSt wird zu den Preisen addiert': 'La TVA sera ajoutée aux prix',
+  'Anzahl Tage eingeben': 'Saisissez le nombre de jours',
+  'Satz eingeben': 'Saisissez un taux',
+  'Kunde, Nummer, Rahmennummer …': 'Client, numéro, numéro de cadre…',
+  'PDF speichern': 'Enregistrer le PDF',
+  'Drucken': 'Imprimer',
+  'Alle': 'Toutes',
+  'Zu viele Versuche. Bitte später erneut versuchen.':
+      'Trop de tentatives. Veuillez réessayer plus tard.',
+  'Die App läuft auf Android, iPhone und im Browser.':
+      'L’application fonctionne sur Android, iPhone et dans le navigateur.',
+  'Firebase ist für diese Plattform nicht eingerichtet. Die App läuft auf Android, iPhone und im Browser.': 'Firebase n’est pas configuré pour cette plateforme. L’application fonctionne sur Android, iPhone et dans le navigateur.',
+  'Anmeldestatus konnte nicht geladen werden. Bitte App neu starten.':
+      'Impossible de charger l’état de connexion. Redémarrez l’application.',
+  'Verbindung wird hergestellt. Für die Prüfung deiner Freigabe wird Internet benötigt.': 'Connexion en cours. Une connexion Internet est nécessaire pour vérifier votre autorisation.',
+  'Bereits ein Konto? Anmelden': 'Vous avez déjà un compte ? Connectez-vous',
+  'Neues Konto anlegen': 'Créer un nouveau compte',
+  'Neue Konten brauchen die Freigabe eines Administrators in der Inventar-App.': 'Les nouveaux comptes doivent être approuvés par un administrateur dans l’application Inventaire.',
+  'Falls ein Konto existiert, erhältst du eine E-Mail zum Zurücksetzen.': 'Si un compte existe, vous recevrez un e-mail avec les instructions de réinitialisation.',
+  'Dein Konto ist angelegt. Ein Administrator muss dich noch in der Inventar-App (Spoke) unter „Nutzer verwalten“ freigeben. Danach hast du Zugriff auf Lager und Angebote.': 'Votre compte est créé. Un administrateur doit encore vous autoriser dans l’application Inventaire (Spoke), sous « Gérer les utilisateurs ». Vous aurez ensuite accès au stock et aux offres.',
+  'Benutzer-ID': 'Identifiant utilisateur',
+  'Häufige Reparaturen mit Arbeitszeit und Ersatzteil. Die Arbeitszeiten sind Richtwerte – an die eigene Werkstatt anpassen und Teilepreise eintragen. Einen Eintrag antippen zum Ändern, mit „Neuer Eintrag“ (Ctrl/Cmd+N) hinzufügen.': 'Réparations fréquentes avec temps de main-d’œuvre et pièce de rechange. Les durées sont indicatives : adaptez-les à votre atelier et saisissez les prix des pièces. Touchez un élément pour le modifier ou utilisez « Nouvel élément » (Ctrl/Cmd+N) pour en ajouter un.',
+  'Platten beheben, Schlauch ersetzen':
+      'Réparer une crevaison, remplacer la chambre à air',
+  'Reifen ersetzen': 'Remplacer le pneu',
+  'Bremsbeläge ersetzen (pro Rad)':
+      'Remplacer les plaquettes de frein (par roue)',
+  'Bremsscheibe ersetzen': 'Remplacer le disque de frein',
+  'Bremse entlüften': 'Purger le frein',
+  'Kette ersetzen': 'Remplacer la chaîne',
+  'Schaltung einstellen': 'Régler le dérailleur',
+  'Schaltzug ersetzen': 'Remplacer le câble de dérailleur',
+  'Speiche ersetzen': 'Remplacer un rayon',
+  'Laufrad zentrieren': 'Centrer la roue',
+  'Licht reparieren': 'Réparer l’éclairage',
+  'Elektrik-/Akku-Diagnose': 'Diagnostic électrique / batterie',
+  'Service komplett': 'Service complet',
+  'Kleine Reparatur': 'Petite réparation',
+  'Mittlere Reparatur': 'Réparation moyenne',
+  'Grosse Reparatur': 'Grande réparation',
+  'Umfangreiche Reparatur': 'Réparation importante',
+  'Service Pauschale: inkl. Anfahrtskosten, Montage, Reparatur.':
+      'Forfait service : déplacement, montage et réparation inclus.',
+  'Fatbike-Schlauch': 'Chambre à air de fatbike',
+  'Fatbike-Reifen': 'Pneu de fatbike',
+  'Bremsbeläge (Paar)': 'Plaquettes de frein (paire)',
+  'Bremsscheibe': 'Disque de frein',
+  'Kette': 'Chaîne',
+  'Schaltzug': 'Câble de dérailleur',
+  'Speiche': 'Rayon',
+  'Preis fehlt': 'Prix manquant',
+  'Nicht im Lager': 'Pas en stock',
+  'Lager': 'Stock',
+  'Auto': 'Voiture',
+  'Spare Parts': 'Pièces détachées',
+  'Min. Arbeit': 'min de main-d’œuvre',
+  'Im Angebot wird die MwSt addiert': 'La TVA est ajoutée au prix',
+  '0, wenn nicht mehrwertsteuerpflichtig': '0 si non assujetti à la TVA',
+  'Hinweis unten im Angebot': 'Note au bas de l’offre',
 };
