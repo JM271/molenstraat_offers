@@ -24,7 +24,7 @@ class OffersFirebaseConfig {
       : _android
       ? '1:39036121879:android:c9ffc194599df46ccdfd52'
       : _ios
-      ? '1:39036121879:ios:3c4fc31896679327cdfd52'
+      ? '1:39036121879:ios:fa7ada85413cc575cdfd52'
       : '';
 
   static bool get configured => appId.isNotEmpty;
@@ -36,6 +36,6 @@ class OffersFirebaseConfig {
     projectId: projectId,
     authDomain: kIsWeb ? '$projectId.firebaseapp.com' : null,
     storageBucket: '$projectId.firebasestorage.app',
-    iosBundleId: 'com.petehon.molenstraatOffers',
+    iosBundleId: 'ch.molenstraat.offers',
   );
 }

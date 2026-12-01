@@ -27,7 +27,7 @@ The app uses the same Firebase project as the Inventory app (Spoke), `inventory-
 - **Stock** of the Inventory app (`parts`) is shown in the catalog picker and on part lines (`Lager 3 + 1 Auto`, red if fewer than offered). A part is found by its `sku`, its own product number (`productNumber`, e.g. `MS-SP-3009`) or its supplier order number (`orderNumber`). A Molenstraat product also finds parts kept under its supplier number (`supplierSku` in the catalog, e.g. `OXV8-05`), unless Inventory assigned them to another product number; each part counts once. `OXV8-02` belongs to two products in bexio (Controller Dapper and Dapper PRO) and has no supplier link: its stock shows only once the product number is set in Spoke. The offers app never changes stock. Custom catalog products added in Spoke appear in the picker too.
 - **Online only**, like Spoke: without a connection, saving fails with a message and nothing is lost on screen. There is no offline cache.
 
-The Firestore rules for these paths live in the **Inventory repository** (`firestore.rules`), because one rule set applies to the whole project. Always deploy the rules from there, from a version that contains the offers section; deploying an older version would lock the offers app out. The Firebase app registrations (Android `com.petehon.molenstraat_offers`, iOS `com.petehon.molenstraatOffers`, web) and their public configuration are in `lib/firebase_config.dart`.
+The Firestore rules for these paths live in the **Inventory repository** (`firestore.rules`), because one rule set applies to the whole project. Always deploy the rules from there, from a version that contains the offers section; deploying an older version would lock the offers app out. The Firebase app registrations (Android `com.petehon.molenstraat_offers`, iOS `ch.molenstraat.offers` ("Molenstraat Offers iOS"), web) and their public configuration are in `lib/firebase_config.dart`.
 
 ## bexio
 
@@ -69,6 +69,27 @@ flutter run -d chrome       # browser
 ```
 
 Sign in with your Spoke account. Before the first offer, open **Einstellungen** and enter the address and hourly rate. Then open **Preisliste** and fill in your times and part prices.
+
+## iPhone (TestFlight)
+
+The iPhone app (bundle ID `ch.molenstraat.offers`, team `3SDUN5C699`, iPhone only) is handed out through **TestFlight**
+to internal testers, like Molenstraat Inventory and CRM. It signs in with the Firebase iOS app "Molenstraat Offers iOS",
+registered under that bundle ID.
+
+To upload a new build, raise the build number in `pubspec.yaml` (`version: 1.0.0+2`, `+3`, …; App Store Connect
+refuses a number it already has) and run:
+
+```sh
+tool/ios_testflight.sh              # build, sign, upload
+tool/ios_testflight.sh --no-upload  # only build the signed .ipa in build/ios_release/ipa
+```
+
+The script needs Xcode signed in to the team's Apple account. The team has no registered devices, so the archive is
+built unsigned and signed for distribution on export; the script explains the details. Plugins come through Swift
+Package Manager (`enable-swift-package-manager` in `pubspec.yaml`), so CocoaPods is not needed. The Firebase plugins
+are pinned to the Inventory app's versions, which all use the same Firebase iOS SDK; Swift Package Manager refuses to
+build when they need different ones. The app declares that it uses no non-exempt encryption
+(`ITSAppUsesNonExemptEncryption`), so App Store Connect doesn't ask about export compliance for each build.
 
 ## Development
 
