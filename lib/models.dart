@@ -41,6 +41,7 @@ class OfferLine {
     required this.unitPriceCents,
     this.sku = '',
     this.discountPercent = 0,
+    this.travel = false,
   });
 
   final LineKind kind;
@@ -56,6 +57,10 @@ class OfferLine {
   /// Discount on this line in percent; 100 gives it away for free, e.g. an
   /// accessory with a new bike.
   final double discountPercent;
+
+  /// The travel to the customer, priced by distance zone; recalculating the
+  /// route replaces this line.
+  final bool travel;
 
   /// Quantity × unit price, before the discount.
   int get grossCents => (quantity * unitPriceCents).round();
@@ -78,6 +83,7 @@ class OfferLine {
     int? unitPriceCents,
     String? sku,
     double? discountPercent,
+    bool? travel,
   }) => OfferLine(
     kind: kind ?? this.kind,
     description: description ?? this.description,
@@ -85,6 +91,7 @@ class OfferLine {
     unitPriceCents: unitPriceCents ?? this.unitPriceCents,
     sku: sku ?? this.sku,
     discountPercent: discountPercent ?? this.discountPercent,
+    travel: travel ?? this.travel,
   );
 
   Map<String, dynamic> toJson() => {
@@ -94,6 +101,7 @@ class OfferLine {
     'unitPriceCents': unitPriceCents,
     if (sku.isNotEmpty) 'sku': sku,
     if (discountPercent > 0) 'discountPercent': discountPercent,
+    if (travel) 'travel': true,
   };
 
   factory OfferLine.fromJson(Map<String, dynamic> json) => OfferLine(
@@ -105,6 +113,7 @@ class OfferLine {
     discountPercent: ((json['discountPercent'] as num?)?.toDouble() ?? 0)
         .clamp(0, 100)
         .toDouble(),
+    travel: json['travel'] == true,
   );
 }
 
@@ -317,6 +326,9 @@ class Offer {
     this.customerName = '',
     this.customerPhone = '',
     this.customerEmail = '',
+    this.customerStreet = '',
+    this.customerPostalCode = '',
+    this.customerCity = '',
     this.bikeModel = '',
     this.frameNumber = '',
     this.problem = '',
@@ -335,6 +347,9 @@ class Offer {
   String customerName;
   String customerPhone;
   String customerEmail;
+  String customerStreet;
+  String customerPostalCode;
+  String customerCity;
   String bikeModel;
   String frameNumber;
   String problem;
@@ -343,6 +358,21 @@ class Offer {
 
   /// Discount on the whole offer, null if there is none.
   OfferDiscount? discount;
+
+  /// "1630 Bulle"
+  String get customerPlace => [
+    customerPostalCode,
+    customerCity,
+  ].map((s) => s.trim()).where((s) => s.isNotEmpty).join(' ');
+
+  /// Street and place on separate lines, empty if neither is known.
+  String get customerAddress => [
+    customerStreet.trim(),
+    customerPlace,
+  ].where((s) => s.isNotEmpty).join('\n');
+
+  /// The travel line, if the offer has one.
+  int get travelLineIndex => lines.indexWhere((l) => l.travel);
 
   OfferTotals totals(ShopSettings settings) => computeTotals(
     lines,
@@ -362,6 +392,11 @@ class Offer {
     'customerName': customerName,
     'customerPhone': customerPhone,
     'customerEmail': customerEmail,
+    // Only when set, so offers without an address also save under older
+    // database rules.
+    if (customerStreet.isNotEmpty) 'customerStreet': customerStreet,
+    if (customerPostalCode.isNotEmpty) 'customerPostalCode': customerPostalCode,
+    if (customerCity.isNotEmpty) 'customerCity': customerCity,
     'bikeModel': bikeModel,
     'frameNumber': frameNumber,
     'problem': problem,
@@ -379,6 +414,9 @@ class Offer {
     customerName: json['customerName'] as String? ?? '',
     customerPhone: json['customerPhone'] as String? ?? '',
     customerEmail: json['customerEmail'] as String? ?? '',
+    customerStreet: json['customerStreet'] as String? ?? '',
+    customerPostalCode: json['customerPostalCode'] as String? ?? '',
+    customerCity: json['customerCity'] as String? ?? '',
     bikeModel: json['bikeModel'] as String? ?? '',
     frameNumber: json['frameNumber'] as String? ?? '',
     problem: json['problem'] as String? ?? '',
@@ -593,6 +631,7 @@ class ShopSettings {
     this.footer =
         'Dieses Angebot basiert auf einer Sichtprüfung. Zeigen sich bei der '
         'Reparatur weitere Schäden, melden wir uns vor zusätzlichen Arbeiten.',
+    this.travelZones = defaultTravelZones,
   });
 
   final String companyName;
@@ -605,6 +644,10 @@ class ShopSettings {
   final int validityDays;
   final String currency;
   final String footer;
+
+  /// Travel prices by one-way driving distance, sorted by distance. Farther
+  /// than the last zone, the price is on request.
+  final List<TravelZone> travelZones;
 
   bool get isComplete => hourlyRateCents > 0 && address.trim().isNotEmpty;
 
@@ -619,6 +662,7 @@ class ShopSettings {
     int? validityDays,
     String? currency,
     String? footer,
+    List<TravelZone>? travelZones,
   }) => ShopSettings(
     companyName: companyName ?? this.companyName,
     address: address ?? this.address,
@@ -630,6 +674,7 @@ class ShopSettings {
     validityDays: validityDays ?? this.validityDays,
     currency: currency ?? this.currency,
     footer: footer ?? this.footer,
+    travelZones: travelZones ?? this.travelZones,
   );
 
   Map<String, dynamic> toJson() => {
@@ -643,6 +688,7 @@ class ShopSettings {
     'validityDays': validityDays,
     'currency': currency,
     'footer': footer,
+    'travelZones': [for (final z in travelZones) z.toJson()],
   };
 
   factory ShopSettings.fromJson(Map<String, dynamic> json) {
@@ -660,9 +706,119 @@ class ShopSettings {
       validityDays: (json['validityDays'] as num?)?.toInt() ?? d.validityDays,
       currency: json['currency'] as String? ?? d.currency,
       footer: json['footer'] as String? ?? d.footer,
+      travelZones: switch (json['travelZones']) {
+        final List<dynamic> rows => sortedZones([
+          for (final row in rows)
+            if (row is Map) TravelZone.fromJson(Map<String, dynamic>.from(row)),
+        ]),
+        _ => d.travelZones,
+      },
     );
   }
 }
 
 const defaultShopAddress =
     'La Poya Fribourg\nAvenue du Général Guisan 1\n1700 Fribourg';
+
+/// Travel price up to a one-way driving distance.
+class TravelZone {
+  const TravelZone({required this.maxKm, required this.priceCents});
+
+  final int maxKm;
+  final int priceCents;
+
+  Map<String, dynamic> toJson() => {'maxKm': maxKm, 'priceCents': priceCents};
+
+  factory TravelZone.fromJson(Map<String, dynamic> json) => TravelZone(
+    maxKm: (json['maxKm'] as num?)?.toInt() ?? 0,
+    priceCents: (json['priceCents'] as num?)?.toInt() ?? 0,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TravelZone &&
+      other.maxKm == maxKm &&
+      other.priceCents == priceCents;
+
+  @override
+  int get hashCode => Object.hash(maxKm, priceCents);
+}
+
+const defaultTravelZones = [
+  TravelZone(maxKm: 10, priceCents: 3000),
+  TravelZone(maxKm: 25, priceCents: 5000),
+  TravelZone(maxKm: 50, priceCents: 8000),
+];
+
+/// Zones with a distance, nearest first, one per distance.
+List<TravelZone> sortedZones(Iterable<TravelZone> zones) {
+  final byKm = <int, TravelZone>{
+    for (final z in zones)
+      if (z.maxKm > 0) z.maxKm: z,
+  };
+  return byKm.values.toList()..sort((a, b) => a.maxKm.compareTo(b.maxKm));
+}
+
+/// The zone (1 = nearest) for a one-way distance; null when it is farther
+/// than every zone, so the price is on request.
+({int number, TravelZone zone})? travelZoneFor(
+  double km,
+  List<TravelZone> zones,
+) {
+  final sorted = sortedZones(zones);
+  for (var i = 0; i < sorted.length; i++) {
+    if (km <= sorted[i].maxKm) return (number: i + 1, zone: sorted[i]);
+  }
+  return null;
+}
+
+/// The offer line for travelling [km] one way: the zone price, or no price
+/// (to be entered by hand) beyond the last zone.
+OfferLine travelLine(
+  double km,
+  List<TravelZone> zones, {
+  String languageCode = 'de',
+}) {
+  final fr = languageCode == 'fr';
+  final distance = '${km.round()} km';
+  final match = travelZoneFor(km, zones);
+  return OfferLine(
+    kind: LineKind.flat,
+    description: match == null
+        ? (fr ? 'Déplacement ($distance)' : 'Anfahrt ($distance)')
+        : fr
+        ? 'Déplacement zone ${match.number} ($distance)'
+        : 'Anfahrt Zone ${match.number} ($distance)',
+    quantity: 1,
+    unitPriceCents: match?.zone.priceCents ?? 0,
+    travel: true,
+  );
+}
+
+/// Driving route from the shop to a customer, as the Cloud Function
+/// `routeToCustomer` found it.
+class TravelRoute {
+  const TravelRoute({
+    required this.km,
+    this.minutes = 0,
+    this.to = '',
+    this.precise = true,
+  });
+
+  /// One way.
+  final double km;
+  final int minutes;
+
+  /// The address or place that was found for the customer.
+  final String to;
+
+  /// False when only the postal code or town was found, not the street.
+  final bool precise;
+
+  factory TravelRoute.fromJson(Map<String, dynamic> json) => TravelRoute(
+    km: (json['km'] as num?)?.toDouble() ?? 0,
+    minutes: (json['minutes'] as num?)?.toInt() ?? 0,
+    to: json['to'] as String? ?? '',
+    precise: json['precise'] as bool? ?? true,
+  );
+}

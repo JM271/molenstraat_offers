@@ -36,6 +36,9 @@ class _OfferPageState extends State<OfferPage> {
   late final _customerName = _controller(_offer.customerName);
   late final _customerPhone = _controller(_offer.customerPhone);
   late final _customerEmail = _controller(_offer.customerEmail);
+  late final _customerStreet = _controller(_offer.customerStreet);
+  late final _customerPostalCode = _controller(_offer.customerPostalCode);
+  late final _customerCity = _controller(_offer.customerCity);
   late final _bikeModel = _controller(_offer.bikeModel);
   late final _frameNumber = _controller(_offer.frameNumber);
   late final _problem = _controller(_offer.problem);
@@ -43,6 +46,7 @@ class _OfferPageState extends State<OfferPage> {
   bool _dirty = false;
   bool _saving = false;
   bool _transferring = false;
+  bool _routing = false;
 
   ShopSettings get _settings => widget.store.settings;
 
@@ -57,6 +61,9 @@ class _OfferPageState extends State<OfferPage> {
       _customerName,
       _customerPhone,
       _customerEmail,
+      _customerStreet,
+      _customerPostalCode,
+      _customerCity,
       _bikeModel,
       _frameNumber,
       _problem,
@@ -76,16 +83,22 @@ class _OfferPageState extends State<OfferPage> {
   Future<void> _pickDealer() async {
     final dealer = await pickDealer(context, widget.store.dealers);
     if (dealer == null || !mounted) return;
-    // Replace all three, so nothing of a previously entered customer stays.
+    // Replace everything, so nothing of a previously entered customer stays.
     _customerName.text = dealer.name;
     _customerPhone.text = dealer.phone;
     _customerEmail.text = dealer.email;
+    _customerStreet.text = dealer.street;
+    _customerPostalCode.text = dealer.postalCode;
+    _customerCity.text = dealer.city;
   }
 
   Offer _collect() => _offer
     ..customerName = _customerName.text.trim()
     ..customerPhone = _customerPhone.text.trim()
     ..customerEmail = _customerEmail.text.trim()
+    ..customerStreet = _customerStreet.text.trim()
+    ..customerPostalCode = _customerPostalCode.text.trim()
+    ..customerCity = _customerCity.text.trim()
     ..bikeModel = _bikeModel.text.trim()
     ..frameNumber = _frameNumber.text.trim()
     ..problem = _problem.text.trim()
@@ -171,7 +184,58 @@ class _OfferPageState extends State<OfferPage> {
       hourlyRateCents: _settings.hourlyRateCents,
       currency: _settings.currency,
     );
-    if (line != null) _change(() => _offer.lines[index] = line);
+    if (line == null) return;
+    // The dialog makes a new line; keep it marked as the travel line.
+    final travel = _offer.lines[index].travel;
+    _change(() => _offer.lines[index] = line.copyWith(travel: travel));
+  }
+
+  /// Prices the travel to the customer by the driving distance from the
+  /// shop, and adds the travel line or updates the existing one.
+  Future<void> _addTravel() async {
+    final address = _collect().customerAddress;
+    if (_offer.customerPlace.isEmpty) {
+      _snack('Bitte zuerst PLZ und Ort des Kunden eingeben.');
+      return;
+    }
+    final languageCode = Localizations.localeOf(context).languageCode;
+    setState(() => _routing = true);
+    try {
+      final route = await widget.store.routeToCustomer(address);
+      if (!mounted) return;
+      final zones = _settings.travelZones;
+      final line = travelLine(route.km, zones, languageCode: languageCode);
+      final index = _offer.travelLineIndex;
+      _change(() {
+        if (index < 0) {
+          _offer.lines.add(line);
+        } else {
+          // Keep a discount given on the travel.
+          _offer.lines[index] = line.copyWith(
+            discountPercent: _offer.lines[index].discountPercent,
+          );
+        }
+      });
+      final zone = travelZoneFor(route.km, zones);
+      _snack(
+        [
+          trParams(context, '{km} km bis {place}', {
+            'km': route.km.round(),
+            'place': route.to,
+          }),
+          if (!route.precise)
+            tr(context, 'Strasse nicht gefunden, nur der Ort'),
+          if (zone != null)
+            '${tr(context, 'Zone')} ${zone.number}: ${formatMoney(zone.zone.priceCents, _settings.currency)}'
+          else
+            tr(context, 'Weiter als die letzte Zone, bitte Preis eintragen'),
+        ].join(' · '),
+      );
+    } catch (e) {
+      if (mounted) _snack(routeError(e));
+    } finally {
+      if (mounted) setState(() => _routing = false);
+    }
   }
 
   Future<void> _addFromPriceList() async {
@@ -603,6 +667,37 @@ class _OfferPageState extends State<OfferPage> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(labelText: tr(context, 'E-Mail')),
                 ),
+                TextField(
+                  controller: _customerStreet,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: tr(context, 'Strasse und Nr.'),
+                  ),
+                ),
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 96,
+                      child: TextField(
+                        controller: _customerPostalCode,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: tr(context, 'PLZ'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TextField(
+                        controller: _customerCity,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(
+                          labelText: tr(context, 'Ort'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
             _Section(
@@ -707,6 +802,24 @@ class _OfferPageState extends State<OfferPage> {
                       onPressed: () => _addLine(LineKind.flat),
                       icon: const Icon(Icons.sell_outlined),
                       label: Text(tr(context, 'Pauschale')),
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('add-travel'),
+                      onPressed: _routing ? null : _addTravel,
+                      icon: _routing
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.directions_car_outlined),
+                      label: Text(
+                        tr(
+                          context,
+                          _offer.travelLineIndex < 0
+                              ? 'Anfahrt berechnen'
+                              : 'Anfahrt neu berechnen',
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -847,11 +960,15 @@ class _LineTile extends StatelessWidget {
     return ListTile(
       contentPadding: EdgeInsets.zero,
       onTap: onTap,
-      leading: Icon(switch (line.kind) {
-        LineKind.labour => Icons.build_outlined,
-        LineKind.flat => Icons.sell_outlined,
-        LineKind.part => Icons.settings_outlined,
-      }),
+      leading: Icon(
+        line.travel
+            ? Icons.directions_car_outlined
+            : switch (line.kind) {
+                LineKind.labour => Icons.build_outlined,
+                LineKind.flat => Icons.sell_outlined,
+                LineKind.part => Icons.settings_outlined,
+              },
+      ),
       title: Text(tr(context, line.description)),
       subtitle: Text(
         [
@@ -924,6 +1041,20 @@ String bexioError(Object error) {
       'unauthenticated' ||
       'permission-denied' => error.message ?? 'Keine Berechtigung.',
       _ => error.message ?? 'Übertragung an bexio fehlgeschlagen.',
+    };
+  }
+  return cloudError(error);
+}
+
+String routeError(Object error) {
+  if (error is FirebaseFunctionsException) {
+    return switch (error.code) {
+      'not-found' => 'Die Routenberechnung ist noch nicht eingerichtet.',
+      'deadline-exceeded' =>
+        'Keine Verbindung zur Routenberechnung. Bitte erneut versuchen.',
+      'internal' =>
+        'Die Strecke konnte nicht berechnet werden. Bitte erneut versuchen.',
+      _ => error.message ?? 'Die Strecke konnte nicht berechnet werden. Bitte erneut versuchen.',
     };
   }
   return cloudError(error);

@@ -5,7 +5,7 @@ Flutter app for writing repair offers (Reparaturangebote) for Molenstraat Fatbik
 ## Features
 
 - **Angebote**: list of all offers with search (customer, number, frame number, bike, finding) and a status filter: Entwurf, Gesendet, Angenommen, Abgelehnt. Sent offers past their validity date show as *abgelaufen*. Swipe an offer to the left (or long-press it) to delete it, after a confirmation; a quote already created in bexio stays there.
-- **Angebot erfassen**: customer, bike model and frame number, finding / customer request, line items, notes and validity date. Offer numbers run per year (`A-2026-001`, …) and are never reused, even after deleting.
+- **Angebot erfassen**: customer (name, phone, e-mail, street, postal code, town), bike model and frame number, finding / customer request, line items, notes and validity date. Offer numbers run per year (`A-2026-001`, …) and are never reused, even after deleting.
 - **Positionen**: pick common repairs from the price list (each adds its labour and part lines), or add parts (pieces × price) and labour (minutes × hourly rate) individually. Lines without a price are flagged in red.
 - **Teil aus Katalog**: pick a product from the product catalog shared with Spoke: the Molenstraat product list from bexio, 56 products with `MS-…` article numbers (fatbikes, spare parts, accessories) and their sales prices, with a picture where the former supplier catalog had one. Searching for a supplier number (e.g. `OXV8-05`) finds the product. Search by name or article number and filter by category. The product's catalog price is filled in; a different price on an offer applies to that offer only. Products without a price (added in Spoke) get the price stored in `partPrices` if there is one; otherwise they show *Preis fehlt* and the line dialog asks for a price.
 - **Gemeinsamer Katalog**: the catalog lives in Firestore (`products`), the same for Spoke and this app. The app bundles the product list only to fill the database on first use; whichever app starts first writes it once (`catalogConfig/state`), so later changes and deletions stick. On start the app also replaces the old demo prices of a stored price list once and adds the service flat rate.
@@ -13,9 +13,11 @@ Flutter app for writing repair offers (Reparaturangebote) for Molenstraat Fatbik
 - **Rabatte**: a discount in percent on any line, or *Gratis* (100 %) for a part given away, e.g. with a new bike; the offer shows the normal price and *Gratis* or the discount. A discount on the whole offer (*Rabatt auf das Angebot*), in percent or as an amount, with its own label (e.g. *Rabatt beim Kauf eines Fatbikes*); it is deducted before VAT.
 - **Totals**: material, labour, total, VAT included or added (configurable).
 - **Output**: share the offer as a PDF (A4, with a signature line for the job order), save the PDF on the device (*PDF speichern*: Files on iPhone, a folder of choice on Android, downloads in the browser), print it or preview it, or copy it as text for WhatsApp/e-mail. Sharing a draft offers to mark it as *Gesendet*.
+- **Anfahrt**: *Anfahrt berechnen* prices the trip to the customer by the driving distance from the shop, in distance zones set in Einstellungen. See [Anfahrt](#anfahrt).
+- **CRM**: *Händler aus dem CRM* fills the customer, address included, from the Molenstraat CRM; saving an offer adds a new customer to the CRM or completes the matching contact.
 - **bexio**: *In bexio anlegen* (menu of an offer) creates the saved offer as a quote (Offerte) in bexio. See [bexio](#bexio).
 - **Preisliste**: editable list of repairs with labour minutes and an optional part with price. It starts with typical fatbike repairs. The **labour times are rough estimates**: adjust them to the workshop before use. Part prices come from the Molenstraat product list where it has the part (tube, tyre, brake pads, brake disc, chain); the others (gear cable, spoke) have no price until one is entered. Flat rates: CHF 30, 50, 100, 150 and *Service Pauschale: inkl. Anfahrtskosten, Montage, Reparatur.* (CHF 150). A stored price list with the old demo prices gets the list prices (or none); prices changed by hand are kept.
-- **Einstellungen**: company name, address, phone, e-mail, hourly rate, VAT rate (default 8.1 %, prices incl. VAT), currency (CHF), validity in days, footer note in the offer.
+- **Einstellungen**: company name, address, phone, e-mail, hourly rate, VAT rate (default 8.1 %, prices incl. VAT), currency (CHF), travel zones, validity in days, footer note in the offer.
 
 ## Shared database with the Inventory app
 
@@ -28,6 +30,32 @@ The app uses the same Firebase project as the Inventory app (Spoke), `inventory-
 - **Online only**, like Spoke: without a connection, saving fails with a message and nothing is lost on screen. There is no offline cache.
 
 The Firestore rules for these paths live in the **Inventory repository** (`firestore.rules`), because one rule set applies to the whole project. Always deploy the rules from there, from a version that contains the offers section; deploying an older version would lock the offers app out. The Firebase app registrations (Android `com.petehon.molenstraat_offers`, iOS `ch.molenstraat.offers` ("Molenstraat Offers iOS"), web) and their public configuration are in `lib/firebase_config.dart`.
+
+## Anfahrt
+
+*Anfahrt berechnen* (Positionen) needs at least the customer's postal code and town. It calls the Cloud Function `routeToCustomer` (`functions/travel.js`), which
+
+1. checks that the caller is an approved user (admin or editor),
+2. finds the shop address (Einstellungen) and the customer address with the federal geodata search of geo.admin.ch (no account): the building when the street is known, otherwise the postal code or town,
+3. gets the driving distance by road, one way, from OpenRouteService.
+
+The app then adds a flat line *Anfahrt Zone 2 (18 km)* (*Déplacement zone 2* in French) with the price of the zone, and tells where the address was found, so a wrong match is noticed. Pressing the button again replaces that line instead of adding a second one; a discount on it is kept. Farther than the last zone, the line is added without a price (*Preis fehlt*) for a price on request. The line can be edited or deleted like any other and counts as labour in the totals; it goes to the PDF and to bexio as a normal flat rate.
+
+Zones are set in **Einstellungen → Anfahrt**: *bis 10 km CHF 30, bis 25 km CHF 50, bis 50 km CHF 80* to start with. Change them to the shop's prices before use.
+
+The customer address is sent to geo.admin.ch and OpenRouteService for the lookup; nothing else of the offer.
+
+### Set up
+
+1. Create a free account at https://openrouteservice.org (2,000 routes a day) and copy the API key from the dashboard.
+2. Store it as a secret and deploy the functions (codebase `offers`):
+   ```sh
+   firebase functions:secrets:set ORS_API_KEY
+   firebase deploy --only functions:offers
+   ```
+3. Deploy the Firestore rules from the **Inventory repository**, from a version that allows the offer fields `customerStreet`, `customerPostalCode`, `customerCity` and `travelZones` in the settings. **Deploy them before the app update**: until then, saving the settings and saving offers with an address fail with *Keine Berechtigung*.
+
+Without the function, *Anfahrt berechnen* says that the route calculation is not set up; everything else works.
 
 ## bexio
 
@@ -57,7 +85,7 @@ Every 60 days: create a new token and run `firebase functions:secrets:set BEXIO_
 Without the deployed function the app works as before; *In bexio anlegen* then says the connection is not set up. Until the rules are deployed, bexio numbers do not show.
 
 ```sh
-cd functions && npm install && npm test   # mapping and transfer against a fake bexio
+cd functions && npm install && npm test   # bexio transfer and route lookup against fake services
 ```
 
 ## Run

@@ -337,6 +337,8 @@ Future<Uint8List> buildOfferPdf(
             pw.Expanded(
               child: infoBlock(_pdfTr('Kunde', languageCode), [
                 offer.customerName,
+                offer.customerStreet,
+                offer.customerPlace,
                 offer.customerPhone,
                 offer.customerEmail,
               ]),

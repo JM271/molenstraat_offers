@@ -458,4 +458,44 @@ final Map<String, String> _fr = {
   'Im Angebot wird die MwSt addiert': 'La TVA est ajoutée au prix',
   '0, wenn nicht mehrwertsteuerpflichtig': '0 si non assujetti à la TVA',
   'Hinweis unten im Angebot': 'Note au bas de l’offre',
+  // Travel to the customer
+  'Strasse und Nr.': 'Rue et n°',
+  'PLZ': 'NPA',
+  'Ort': 'Localité',
+  'Anfahrt berechnen': 'Calculer le déplacement',
+  'Anfahrt neu berechnen': 'Recalculer le déplacement',
+  'Bitte zuerst PLZ und Ort des Kunden eingeben.':
+      'Veuillez d’abord saisir le NPA et la localité du client.',
+  '{km} km bis {place}': '{km} km jusqu’à {place}',
+  'Strasse nicht gefunden, nur der Ort':
+      'Rue introuvable, seulement la localité',
+  'Zone': 'Zone',
+  'Weiter als die letzte Zone, bitte Preis eintragen':
+      'Au-delà de la dernière zone, veuillez saisir le prix',
+  'Die Routenberechnung ist noch nicht eingerichtet.':
+      'Le calcul d’itinéraire n’est pas encore configuré.',
+  'Keine Verbindung zur Routenberechnung. Bitte erneut versuchen.':
+      'Pas de connexion au calcul d’itinéraire. Veuillez réessayer.',
+  'Die Strecke konnte nicht berechnet werden. Bitte erneut versuchen.':
+      'Impossible de calculer le trajet. Veuillez réessayer.',
+  'Bitte anmelden.': 'Veuillez vous connecter.',
+  'Bitte die Adresse des Kunden eingeben.':
+      'Veuillez saisir l’adresse du client.',
+  'Bitte zuerst die Adresse des Betriebs in den Einstellungen eingeben.':
+      'Veuillez d’abord saisir l’adresse de l’entreprise dans les paramètres.',
+  'Die Adresse des Betriebs wurde nicht gefunden. Bitte in den Einstellungen prüfen.': 'L’adresse de l’entreprise est introuvable. Veuillez la vérifier dans les paramètres.',
+  'Die Adresse des Kunden wurde nicht gefunden.':
+      'L’adresse du client est introuvable.',
+  'Für diese Adresse wurde keine Strassenroute gefunden.':
+      'Aucun itinéraire routier trouvé pour cette adresse.',
+  'Der Zugang zur Routenberechnung ist ungültig. Bitte den OpenRouteService-Schlüssel prüfen.': 'L’accès au calcul d’itinéraire n’est pas valide. Veuillez vérifier la clé OpenRouteService.',
+  'Die Routenberechnung ist gerade ausgelastet. Bitte später erneut versuchen.': 'Le calcul d’itinéraire est actuellement surchargé. Veuillez réessayer plus tard.',
+  'Anfahrt': 'Déplacement',
+  'Preis nach Fahrstrecke ab der Adresse oben (einfach, Strassenroute). Weiter als die letzte Zone: Preis von Hand eintragen.': 'Prix selon la distance routière depuis l’adresse ci-dessus (aller simple). Au-delà de la dernière zone : saisir le prix à la main.',
+  'bis': 'jusqu’à',
+  'km eingeben': 'Saisir les km',
+  'Doppelt': 'En double',
+  'Preis': 'Prix',
+  'Zone entfernen': 'Supprimer la zone',
+  'Zone hinzufügen': 'Ajouter une zone',
 };

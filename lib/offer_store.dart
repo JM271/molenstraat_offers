@@ -310,6 +310,9 @@ class OfferStore extends ChangeNotifier {
     String digits(String value) => value.replaceAll(RegExp(r'\D'), '');
     final email = offer.customerEmail.trim();
     final phone = offer.customerPhone.trim();
+    final street = offer.customerStreet.trim();
+    final postalCode = offer.customerPostalCode.trim();
+    final city = offer.customerCity.trim();
     final nameKey = normalized(name);
     final emailKey = normalized(email);
     final phoneKey = digits(phone);
@@ -343,6 +346,9 @@ class OfferStore extends ChangeNotifier {
         'name': name,
         if (email.isNotEmpty) 'email': email,
         if (phone.isNotEmpty) 'phone': phone,
+        if (street.isNotEmpty) 'street': street,
+        if (postalCode.isNotEmpty) 'postalCode': postalCode,
+        if (city.isNotEmpty) 'city': city,
       }, SetOptions(merge: true));
       return false;
     }
@@ -354,9 +360,9 @@ class OfferStore extends ChangeNotifier {
       'name': name,
       'type': 'unknown',
       'contactPerson': '',
-      'street': '',
-      'postalCode': '',
-      'city': '',
+      'street': street,
+      'postalCode': postalCode,
+      'city': city,
       'email': email,
       'phone': phone,
       'website': '',
@@ -378,6 +384,15 @@ class OfferStore extends ChangeNotifier {
         .httpsCallable('createBexioOffer')
         .call<Map<String, dynamic>>({'offerId': offerId});
     return BexioTransfer.fromJson(Map<String, dynamic>.from(result.data));
+  }
+
+  /// One-way driving distance from the shop to [address] (Cloud Function
+  /// `routeToCustomer`).
+  Future<TravelRoute> routeToCustomer(String address) async {
+    final result = await functions
+        .httpsCallable('routeToCustomer')
+        .call<Map<String, dynamic>>({'address': address});
+    return TravelRoute.fromJson(Map<String, dynamic>.from(result.data));
   }
 
   /// Fatbikes, spare parts and accessories first, then by SKU.

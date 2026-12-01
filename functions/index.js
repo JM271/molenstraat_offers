@@ -8,11 +8,15 @@ import { defineSecret } from 'firebase-functions/params';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
 import { Bexio, BexioError, TransferError, transferOffer } from './bexio.js';
+import { Geodata, Router, ServiceError, TravelError, travelDistance } from './travel.js';
 
 initializeApp();
 
 /** bexio access token, set with `firebase functions:secrets:set BEXIO_TOKEN`. */
 const bexioToken = defineSecret('BEXIO_TOKEN');
+
+/** OpenRouteService key, set with `firebase functions:secrets:set ORS_API_KEY`. */
+const orsKey = defineSecret('ORS_API_KEY');
 
 const PENDING_MS = 2 * 60 * 1000;
 
@@ -115,3 +119,47 @@ function userMessage(error) {
   }
   return 'Übertragung an bexio fehlgeschlagen. Bitte erneut versuchen.';
 }
+
+/**
+ * Driving distance from the shop (address in the offer settings) to a
+ * customer address, one way, for the travel price. Only approved users of
+ * the workshop (admin, editor) may call it.
+ */
+export const routeToCustomer = onCall(
+  { region: 'europe-west6', secrets: [orsKey], timeoutSeconds: 30, maxInstances: 2 },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError('unauthenticated', 'Bitte anmelden.');
+    const address = request.data?.address;
+    if (typeof address !== 'string' || !address.trim() || address.length > 500) {
+      throw new HttpsError('invalid-argument', 'Bitte die Adresse des Kunden eingeben.');
+    }
+
+    const workshop = getFirestore().collection('workshops').doc('molenstraat');
+    const [member, settings] = await Promise.all([
+      workshop.collection('members').doc(uid).get(),
+      workshop.collection('offerConfig').doc('settings').get(),
+    ]);
+    if (!['admin', 'editor'].includes(member.get('role'))) {
+      throw new HttpsError('permission-denied', 'Keine Berechtigung.');
+    }
+    const shopAddress = String(settings.get('address') ?? '').trim();
+    if (!shopAddress) {
+      throw new HttpsError('failed-precondition', 'Bitte zuerst die Adresse des Betriebs in den Einstellungen eingeben.');
+    }
+
+    try {
+      return await travelDistance(new Geodata(), new Router(orsKey.value()), shopAddress, address);
+    } catch (error) {
+      if (error instanceof TravelError) throw new HttpsError('invalid-argument', error.message);
+      logger.error('route to customer failed', { error: String(error?.message ?? error), status: error?.status });
+      if (error instanceof ServiceError && error.service === 'openrouteservice' && [401, 403].includes(error.status)) {
+        throw new HttpsError('failed-precondition', 'Der Zugang zur Routenberechnung ist ungültig. Bitte den OpenRouteService-Schlüssel prüfen.');
+      }
+      if (error instanceof ServiceError && error.status === 429) {
+        throw new HttpsError('resource-exhausted', 'Die Routenberechnung ist gerade ausgelastet. Bitte später erneut versuchen.');
+      }
+      throw new HttpsError('unavailable', 'Die Strecke konnte nicht berechnet werden. Bitte erneut versuchen.');
+    }
+  },
+);

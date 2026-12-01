@@ -33,6 +33,17 @@ class _SettingsPageState extends State<SettingsPage> {
   late final _footer = TextEditingController(text: _s.footer);
   late bool _pricesIncludeVat = _s.pricesIncludeVat;
 
+  /// One row per travel zone: up to km, price.
+  late final List<(TextEditingController, TextEditingController)> _zones = [
+    for (final z in _s.travelZones) _zoneRow(z.maxKm, z.priceCents),
+  ];
+
+  (TextEditingController, TextEditingController) _zoneRow(int km, int cents) =>
+      (
+        TextEditingController(text: km > 0 ? '$km' : ''),
+        TextEditingController(text: moneyInput(cents)),
+      );
+
   @override
   void dispose() {
     for (final c in [
@@ -45,6 +56,7 @@ class _SettingsPageState extends State<SettingsPage> {
       _validityDays,
       _currency,
       _footer,
+      for (final (km, price) in _zones) ...[km, price],
     ]) {
       c.dispose();
     }
@@ -66,6 +78,13 @@ class _SettingsPageState extends State<SettingsPage> {
           validityDays: int.parse(_validityDays.text.trim()),
           currency: _currency.text.trim(),
           footer: _footer.text.trim(),
+          travelZones: sortedZones([
+            for (final (km, price) in _zones)
+              TravelZone(
+                maxKm: int.parse(km.text.trim()),
+                priceCents: parseMoney(price.text) ?? 0,
+              ),
+          ]),
         ),
       );
     } catch (e) {
@@ -138,6 +157,87 @@ class _SettingsPageState extends State<SettingsPage> {
       );
     },
   );
+
+  /// Travel prices by distance from the shop, edited as rows.
+  List<Widget> _travelZones() => [
+    const SizedBox(height: 24),
+    Text(
+      tr(context, 'Anfahrt'),
+      style: Theme.of(context).textTheme.titleMedium,
+    ),
+    const SizedBox(height: 4),
+    Text(
+      tr(
+        context,
+        'Preis nach Fahrstrecke ab der Adresse oben (einfach, Strassenroute). Weiter als die letzte Zone: Preis von Hand eintragen.',
+      ),
+    ),
+    for (var i = 0; i < _zones.length; i++)
+      Row(
+        key: ObjectKey(_zones[i]),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 110,
+            child: TextFormField(
+              controller: _zones[i].$1,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: '${tr(context, 'Zone')} ${i + 1}',
+                prefixText: '${tr(context, 'bis')} ',
+                suffixText: 'km',
+              ),
+              validator: (v) {
+                final n = int.tryParse((v ?? '').trim());
+                if (n == null || n < 1) return tr(context, 'km eingeben');
+                final duplicate = _zones.any(
+                  (z) => z != _zones[i] && z.$1.text.trim() == '$n',
+                );
+                return duplicate ? tr(context, 'Doppelt') : null;
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextFormField(
+              controller: _zones[i].$2,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: InputDecoration(
+                labelText: tr(context, 'Preis'),
+                suffixText: _currency.text.trim(),
+              ),
+              validator: (v) =>
+                  validateMoney(v, required: true, context: context),
+            ),
+          ),
+          IconButton(
+            tooltip: tr(context, 'Zone entfernen'),
+            padding: const EdgeInsets.only(top: 12),
+            icon: const Icon(Icons.close),
+            onPressed: () => setState(() {
+              final (km, price) = _zones.removeAt(i);
+              km.dispose();
+              price.dispose();
+            }),
+          ),
+        ],
+      ),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: () => setState(() {
+          final last = _zones.isEmpty
+              ? 0
+              : int.tryParse(_zones.last.$1.text.trim()) ?? 0;
+          _zones.add(_zoneRow(last + 10, 0));
+        }),
+        icon: const Icon(Icons.add),
+        label: Text(tr(context, 'Zone hinzufügen')),
+      ),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -244,6 +344,7 @@ class _SettingsPageState extends State<SettingsPage> {
             value: _pricesIncludeVat,
             onChanged: (v) => setState(() => _pricesIncludeVat = v),
           ),
+          ..._travelZones(),
           const SizedBox(height: 16),
           Text(
             tr(context, 'Katalogpreise'),

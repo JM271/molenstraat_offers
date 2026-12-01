@@ -85,11 +85,51 @@ void main() {
     expect(text('Name'), 'Velo Winterthur');
     expect(text('Telefon'), '052 123 45 67');
     expect(text('E-Mail'), 'info@velo-winterthur.ch');
+    expect(text('Strasse und Nr.'), 'Marktgasse 1');
+    expect(text('PLZ'), '8400');
+    expect(text('Ort'), 'Winterthur');
 
     await tester.tap(find.text('Speichern'));
     await tester.pumpAndSettle();
     expect(store.offers.single.customerName, 'Velo Winterthur');
     expect(store.offers.single.customerEmail, 'info@velo-winterthur.ch');
+    expect(
+      store.offers.single.customerAddress,
+      'Marktgasse 1\n8400 Winterthur',
+    );
+  });
+
+  testWidgets('a new offer customer goes to the CRM with the address', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final db = FakeFirebaseFirestore();
+    final store = OfferStore(db, 'u1');
+    await tester.runAsync(() => store.loaded);
+    await tester.pumpWidget(OffersApp(store: store));
+    await tester.tap(find.text('Neues Angebot'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Lea Roth');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Strasse und Nr.'),
+      'Grand-Rue 5',
+    );
+    await tester.enterText(find.widgetWithText(TextField, 'PLZ'), '1630');
+    await tester.enterText(find.widgetWithText(TextField, 'Ort'), 'Bulle');
+    await tester.tap(find.text('Speichern'));
+    await tester.pumpAndSettle();
+
+    final contacts = await tester.runAsync(
+      () => db.collection('workshops/molenstraat/crmContacts').get(),
+    );
+    final contact = contacts!.docs.single.data();
+    expect(contact['name'], 'Lea Roth');
+    expect(contact['street'], 'Grand-Rue 5');
+    expect(contact['postalCode'], '1630');
+    expect(contact['city'], 'Bulle');
   });
 
   testWidgets('no CRM button without dealers', (tester) async {
