@@ -1,6 +1,6 @@
 {
     "name": "Molenstraat Reparaturangebote",
-    "short_name": "Angebote",
+    "short_name": "MS Offers",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
